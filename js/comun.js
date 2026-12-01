@@ -59,6 +59,7 @@ const datosIniciales = {
   mensajes: []
 };
 
+// Cargar o inicializar la base de datos local
 function obtenerBaseDatos() {
   const clave = "bloomHouseDatos_v5";
   const guardada = localStorage.getItem(clave);
@@ -642,5 +643,7 @@ async function montarInterfazComun() {
 
   refrescarCarrito();
 }
+
+document.addEventListener('DOMContentLoaded', montarInterfazComun);
 
 document.addEventListener('DOMContentLoaded', montarInterfazComun);
