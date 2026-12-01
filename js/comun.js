@@ -59,7 +59,6 @@ const datosIniciales = {
   mensajes: []
 };
 
-// Cargar o inicializar la base de datos local
 function obtenerBaseDatos() {
   const clave = "bloomHouseDatos_v5";
   const guardada = localStorage.getItem(clave);
@@ -73,6 +72,7 @@ function obtenerBaseDatos() {
 function guardarBaseDatos(datos) {
   localStorage.setItem("bloomHouseDatos_v5", JSON.stringify(datos));
 }
+
 // Simulador de API (reemplaza a json-server)
 async function llamarApi(ruta, opciones = {}) {
   const metodo = (opciones.method || "GET").toUpperCase();
@@ -214,7 +214,7 @@ const mostrarAviso = (mensaje, tipo = 'success') => {
 const textoEstrellas = lista => {
   if (!lista.length) return 'Sin reseñas';
   const promedio = lista.reduce((s, r) => s + r.estrellas, 0) / lista.length;
-  return `★ ${promedio.toFixed(1)} (${lista.length})`;
+  return `<i class="bi bi-star-fill estrella"></i> ${promedio.toFixed(1)} (${lista.length})`;
 };
 
 // Carrito
@@ -269,7 +269,7 @@ function refrescarCarrito() {
     contenedor.innerHTML = carrito.map(item => `
       <div class="card mb-2">
         <div class="card-body d-flex gap-2">
-          <img src="${crearImagenPlaceholder('')}" width="60" class="rounded" alt="">
+          <img src="${item.imagen || crearImagenPlaceholder('')}" width="60" class="rounded" alt="">
           <div class="flex-grow-1">
             <div class="fw-semibold">${item.nombre}</div>
             <small class="text-muted">${item.empresa}</small>
@@ -280,7 +280,7 @@ function refrescarCarrito() {
                 <button class="btn btn-outline-secondary" onclick="modificarCantidad(${item.id}, 1)">+</button>
               </div>
               <b>${formatearMoneda(item.precio * item.cantidad)}</b>
-              <button class="btn btn-sm text-danger" onclick="sacarDelCarrito(${item.id})">🗑</button>
+              <button class="btn btn-sm text-danger" onclick="sacarDelCarrito(${item.id})"><i class="bi bi-trash3"></i></button>
             </div>
           </div>
         </div>
@@ -294,19 +294,82 @@ function refrescarCarrito() {
   if (tot) tot.textContent = formatearMoneda(total);
 }
 
-async function enviarPedido() {
+// ============================================================
+//  Pedido: confirmación, factura y pago contra entrega
+// ============================================================
+
+// Tiempo estimado de entrega en minutos (cámbialo aquí si quieres otro tiempo)
+const MINUTOS_ENTREGA = 60;
+
+const horaCorta = fecha => fecha.toLocaleTimeString('es-CO', { hour: '2-digit', minute: '2-digit' });
+
+// Paso 1: el cliente pulsa "Finalizar pedido" -> se abre la ventana de confirmación
+function enviarPedido() {
   const sesion = leerSesionActual();
   const carrito = leerCarrito();
   if (!carrito.length) return;
 
+  // Cierra el carrito lateral y, cuando termina de cerrarse, abre la ventana indicada
+  const panel = buscarElemento('#carritoLateral');
+  const cerrarCarritoYMostrar = idModal => {
+    const mostrar = () => bootstrap.Modal.getOrCreateInstance(buscarElemento(idModal)).show();
+    const off = bootstrap.Offcanvas.getInstance(panel);
+    if (off && panel.classList.contains('show')) {
+      panel.addEventListener('hidden.bs.offcanvas', mostrar, { once: true });
+      off.hide();
+    } else {
+      mostrar();
+    }
+  };
+
+  // Si no ha iniciado sesión como cliente, se le pide que acceda
   if (!sesion || sesion.rol !== 'cliente') {
-    const off = bootstrap.Offcanvas.getInstance(buscarElemento('#carritoLateral'));
-    if (off) off.hide();
-    new bootstrap.Modal(buscarElemento('#modalCuenta')).show();
+    cerrarCarritoYMostrar('#modalCuenta');
     return;
   }
 
-  await llamarApi('/pedidos', {
+  const total = carrito.reduce((s, item) => s + item.cantidad * item.precio, 0);
+  buscarElemento('#resumenConfirmacion').innerHTML = `
+    <p class="mb-2">Revisa tu pedido antes de confirmar:</p>
+    <ul class="list-group mb-3">
+      ${carrito.map(item => `
+        <li class="list-group-item d-flex justify-content-between">
+          <span>${item.cantidad} × ${item.nombre}</span>
+          <span>${formatearMoneda(item.precio * item.cantidad)}</span>
+        </li>`).join('')}
+    </ul>
+    <div class="d-flex justify-content-between"><span>Domicilio</span><span class="text-success">Gratis</span></div>
+    <div class="d-flex justify-content-between fw-bold fs-5 my-2"><span>Total</span><span>${formatearMoneda(total)}</span></div>
+    <div class="d-flex gap-2 p-2 rounded-3 bg-light small">
+      <i class="bi bi-cash-coin text-warning fs-5"></i>
+      <span><b>Pago contra entrega:</b> pagas cuando recibas tu pedido.</span>
+    </div>`;
+  cerrarCarritoYMostrar('#modalConfirmar');
+}
+
+// Si el cliente NO confirma: se cierra la ventana y vuelve a abrirse el carrito
+function cancelarConfirmacion() {
+  const ventana = buscarElemento('#modalConfirmar');
+  ventana.addEventListener('hidden.bs.modal', () => {
+    bootstrap.Offcanvas.getOrCreateInstance(buscarElemento('#carritoLateral')).show();
+  }, { once: true });
+  bootstrap.Modal.getInstance(ventana).hide();
+}
+
+// Paso 2: el cliente confirma -> se guarda el pedido y se muestra la factura
+async function confirmarPedido() {
+  const sesion = leerSesionActual();
+  const carrito = leerCarrito();
+  if (!sesion || !carrito.length) return;
+
+  const boton = buscarElemento('#botonConfirmar');
+  boton.disabled = true; // evita enviar el pedido dos veces
+
+  const total = carrito.reduce((s, item) => s + item.cantidad * item.precio, 0);
+  const ahora = new Date();
+  const entrega = new Date(ahora.getTime() + MINUTOS_ENTREGA * 60000);
+
+  const pedido = await llamarApi('/pedidos', {
     method: 'POST',
     body: {
       usuarioId: sesion.sub,
@@ -317,13 +380,15 @@ async function enviarPedido() {
         cant: item.cantidad,
         precio: item.precio
       })),
-      total: carrito.reduce((s, item) => s + item.cantidad * item.precio, 0),
-      pago: buscarElemento('#metodoPago')?.value || 'Tarjeta',
+      total: total,
+      pago: 'Contra entrega',
       estado: 'registrado',
-      fecha: new Date().toISOString()
+      fecha: ahora.toISOString(),
+      entregaEstimada: entrega.toISOString()
     }
   });
 
+  // Descuenta el stock de cada producto comprado
   for (const item of carrito) {
     const producto = await llamarApi('/productos/' + item.id);
     await llamarApi('/productos/' + item.id, {
@@ -333,8 +398,47 @@ async function enviarPedido() {
   }
 
   guardarCarrito([]);
-  mostrarAviso('¡Pedido registrado con éxito!');
-  setTimeout(() => location.reload(), 800);
+
+  // Arma la factura
+  const numeroFactura = 'BH-' + String(pedido.id).padStart(5, '0');
+  buscarElemento('#contenidoFactura').innerHTML = `
+    <div class="d-flex justify-content-between mb-3">
+      <div><small class="text-muted d-block">Factura</small><b>${numeroFactura}</b></div>
+      <div class="text-end"><small class="text-muted d-block">Fecha</small><b>${ahora.toLocaleDateString('es-CO')} · ${horaCorta(ahora)}</b></div>
+    </div>
+    <p class="mb-3"><small class="text-muted d-block">Cliente</small><b>${sesion.nombre}</b></p>
+    <table class="table table-sm align-middle">
+      <thead><tr><th>Producto</th><th class="text-center">Cant.</th><th class="text-end">Valor</th></tr></thead>
+      <tbody>
+        ${carrito.map(item => `
+          <tr>
+            <td>${item.nombre}<br><small class="text-muted">${formatearMoneda(item.precio)} c/u</small></td>
+            <td class="text-center">${item.cantidad}</td>
+            <td class="text-end">${formatearMoneda(item.precio * item.cantidad)}</td>
+          </tr>`).join('')}
+      </tbody>
+    </table>
+    <div class="d-flex justify-content-between"><span>Subtotal</span><span>${formatearMoneda(total)}</span></div>
+    <div class="d-flex justify-content-between"><span>Domicilio</span><span class="text-success">Gratis</span></div>
+    <div class="d-flex justify-content-between fw-bold fs-5 my-2"><span>Total a pagar</span><span>${formatearMoneda(total)}</span></div>
+    <div class="d-flex gap-2 p-2 mb-2 rounded-3 bg-light small">
+      <i class="bi bi-cash-coin text-warning fs-5"></i>
+      <span><b>Pago contra entrega:</b> pagarás ${formatearMoneda(total)} cuando recibas tu pedido.</span>
+    </div>
+    <div class="d-flex gap-2 p-2 rounded-3 bg-light small">
+      <i class="bi bi-clock text-warning fs-5"></i>
+      <span><b>Tiempo estimado de entrega:</b> aproximadamente ${MINUTOS_ENTREGA} minutos (hacia las ${horaCorta(entrega)}).</span>
+    </div>`;
+
+  // Cierra la confirmación y, al terminar, abre la factura
+  const confirmacion = buscarElemento('#modalConfirmar');
+  confirmacion.addEventListener('hidden.bs.modal', () => {
+    const factura = buscarElemento('#modalFactura');
+    factura.addEventListener('hidden.bs.modal', () => location.reload(), { once: true });
+    bootstrap.Modal.getOrCreateInstance(factura).show();
+  }, { once: true });
+  bootstrap.Modal.getInstance(confirmacion).hide();
+  boton.disabled = false;
 }
 
 async function cargarNotificaciones(sesion) {
@@ -499,10 +603,39 @@ async function montarInterfazComun() {
         <div class="d-flex justify-content-between"><span>Subtotal</span><span id="subtotalCarrito"></span></div>
         <div class="d-flex justify-content-between"><span>Domicilio</span><span class="text-success">Gratis</span></div>
         <div class="d-flex justify-content-between fw-bold my-2"><span>Total</span><span id="totalCarrito"></span></div>
-        <select id="metodoPago" class="form-select mb-2">
-          <option>Tarjeta</option><option>PSE</option><option>Contra entrega</option>
-        </select>
+        <div class="d-flex gap-2 p-2 mb-2 rounded-3 bg-white small">
+          <i class="bi bi-cash-coin text-warning fs-5"></i>
+          <span><b>Pago contra entrega:</b> pagas cuando recibas tu pedido.</span>
+        </div>
         <button class="btn btn-primary w-100" onclick="enviarPedido()">Finalizar pedido</button>
+      </div>
+    </div>
+    <div class="modal fade" id="modalConfirmar" tabindex="-1">
+      <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content">
+          <div class="modal-header">
+            <h5 class="modal-title">Confirmar pedido</h5>
+            <button class="btn-close" data-bs-dismiss="modal"></button>
+          </div>
+          <div class="modal-body" id="resumenConfirmacion"></div>
+          <div class="modal-footer">
+            <button class="btn btn-outline-secondary" onclick="cancelarConfirmacion()">No, volver al carrito</button>
+            <button class="btn btn-primary" id="botonConfirmar" onclick="confirmarPedido()">Sí, confirmar pedido</button>
+          </div>
+        </div>
+      </div>
+    </div>
+    <div class="modal fade" id="modalFactura" tabindex="-1" data-bs-backdrop="static" data-bs-keyboard="false">
+      <div class="modal-dialog modal-dialog-centered modal-dialog-scrollable">
+        <div class="modal-content">
+          <div class="modal-header">
+            <h5 class="modal-title"><i class="bi bi-check-circle-fill text-success"></i> ¡Pedido confirmado!</h5>
+          </div>
+          <div class="modal-body" id="contenidoFactura"></div>
+          <div class="modal-footer">
+            <button class="btn btn-primary w-100" data-bs-dismiss="modal">Entendido</button>
+          </div>
+        </div>
       </div>
     </div>
   `);
