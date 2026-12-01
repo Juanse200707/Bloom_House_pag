@@ -33,10 +33,11 @@ async function cargarPanel() {
 
     const filtroEmpresa = esAdministrador ? '' : '?empresaId=' + sesionActual.empresaId;
 
-    const [productos, pedidos, empresas] = await Promise.all([
+    const [productos, pedidos, empresas, usuarios] = await Promise.all([
         llamarApi('/productos' + filtroEmpresa),
         llamarApi('/pedidos'),
-        llamarApi('/empresas')
+        llamarApi('/empresas'),
+        llamarApi('/usuarios')
     ]);
 
     // Filtrar pedidos según el rol
@@ -120,28 +121,110 @@ async function cargarPanel() {
         `).join('');
     }
 
-    // Mostrar pedidos
+    // Mostrar pedidos (los más nuevos primero) con todos los datos para alistarlos
     const tablaPedidos = buscarElemento('#tped');
     if (tablaPedidos) {
-        tablaPedidos.innerHTML = misPedidos.map(pedido => `
+        const estadosPedido = ['registrado', 'en proceso', 'listo', 'entregado', 'cancelado'];
+
+        tablaPedidos.innerHTML = [...misPedidos].reverse().map(pedido => {
+            // La floristería solo ve sus propios productos; el administrador ve todos
+            const itemsVisibles = pedido.items.filter(item =>
+                esAdministrador || item.empresaId === sesionActual.empresaId
+            );
+            const subtotal = itemsVisibles.reduce((suma, item) => suma + item.cant * item.precio, 0);
+            const unidades = itemsVisibles.reduce((suma, item) => suma + item.cant, 0);
+
+            const clienteRegistrado = usuarios.find(usuario => usuario.id === pedido.usuarioId);
+            const nombreCliente = pedido.clienteNombre || (clienteRegistrado ? clienteRegistrado.nombre : 'Cliente');
+            const fechaPedido = new Date(pedido.fecha);
+            const fechaEntrega = pedido.entregaEstimada ? new Date(pedido.entregaEstimada) : null;
+
+            return `
             <tr>
-                <td>#${pedido.id}</td>
-                <td>${pedido.items.map(item => item.nombre + ' x' + item.cant).join(', ')}</td>
-                <td>${formatearMoneda(pedido.total)}</td>
                 <td>
-                    <select
-                        class="form-select form-select-sm"
-                        onchange="actualizarEstadoPedido(${pedido.id}, this.value)"
-                    >
-                        ${['registrado', 'en proceso', 'listo', 'entregado'].map(estado => `
-                            <option ${estado === pedido.estado ? 'selected' : ''}>
-                                ${estado}
-                            </option>
-                        `).join('')}
-                    </select>
+                    <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-2">
+                        <div>
+                            <b>Pedido #${pedido.id}</b>
+                            <small class="text-muted">· Factura ${formatearNumeroFactura(pedido.id)}</small>
+                        </div>
+                        <select
+                            class="form-select form-select-sm w-auto"
+                            onchange="actualizarEstadoPedido(${pedido.id}, this.value)"
+                        >
+                            ${estadosPedido.map(estado => `
+                                <option value="${estado}" ${estado === pedido.estado ? 'selected' : ''}>
+                                    ${nombreEstado(estado)}
+                                </option>
+                            `).join('')}
+                        </select>
+                    </div>
+
+                    <div class="row g-2 small mb-3">
+                        <div class="col-md-4">
+                            <small class="text-muted d-block">Cliente</small>
+                            <b>${escaparHtml(nombreCliente)}</b>
+                        </div>
+                        <div class="col-md-4">
+                            <small class="text-muted d-block">Teléfono</small>
+                            ${pedido.telefono ? escaparHtml(pedido.telefono) : 'No registrado'}
+                        </div>
+                        <div class="col-md-4">
+                            <small class="text-muted d-block">Dirección de entrega</small>
+                            ${pedido.direccion ? escaparHtml(pedido.direccion) : 'No registrada'}
+                        </div>
+                        <div class="col-md-4">
+                            <small class="text-muted d-block">Fecha del pedido</small>
+                            ${fechaPedido.toLocaleDateString('es-CO')} · ${fechaPedido.toLocaleTimeString('es-CO', { hour: '2-digit', minute: '2-digit' })}
+                        </div>
+                        <div class="col-md-4">
+                            <small class="text-muted d-block">Entrega estimada</small>
+                            ${fechaEntrega ? fechaEntrega.toLocaleTimeString('es-CO', { hour: '2-digit', minute: '2-digit' }) : 'Por definir'}
+                        </div>
+                        <div class="col-md-4">
+                            <small class="text-muted d-block">Pago</small>
+                            Contra entrega: cobrar <b>${formatearMoneda(subtotal)}</b>
+                        </div>
+                        ${pedido.notas ? `
+                        <div class="col-12">
+                            <small class="text-muted d-block">Indicaciones del cliente</small>
+                            ${escaparHtml(pedido.notas)}
+                        </div>` : ''}
+                    </div>
+
+                    <table class="table table-sm align-middle mb-0">
+                        <thead>
+                            <tr>
+                                <th>Producto</th>
+                                <th class="text-center">Cantidad</th>
+                                <th class="text-end">Precio unit.</th>
+                                <th class="text-end">Subtotal</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            ${itemsVisibles.map(item => {
+                                const floristeria = empresas.find(empresa => empresa.id === item.empresaId);
+                                return `
+                                <tr>
+                                    <td>
+                                        ${escaparHtml(item.nombre)}
+                                        ${esAdministrador && floristeria ? `<br><small class="text-muted">${escaparHtml(floristeria.nombre)}</small>` : ''}
+                                    </td>
+                                    <td class="text-center">${item.cant}</td>
+                                    <td class="text-end">${formatearMoneda(item.precio)}</td>
+                                    <td class="text-end">${formatearMoneda(item.cant * item.precio)}</td>
+                                </tr>`;
+                            }).join('')}
+                            <tr>
+                                <td><b>Total (${unidades} unidad${unidades === 1 ? '' : 'es'})</b></td>
+                                <td></td>
+                                <td></td>
+                                <td class="text-end"><b>${formatearMoneda(subtotal)}</b></td>
+                            </tr>
+                        </tbody>
+                    </table>
                 </td>
-            </tr>
-        `).join('') || '<tr><td>Sin pedidos</td></tr>';
+            </tr>`;
+        }).join('') || '<tr><td>Sin pedidos</td></tr>';
     }
 
     // Mostrar opciones de administración
@@ -149,7 +232,6 @@ async function cargarPanel() {
         const seccionAdmin = buscarElemento('#adm');
         if (seccionAdmin) seccionAdmin.classList.remove('d-none');
 
-        const usuarios = await llamarApi('/usuarios');
         const tablaUsuarios = buscarElemento('#tu');
         if (tablaUsuarios) {
             tablaUsuarios.innerHTML = usuarios.map(usuario => `
