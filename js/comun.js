@@ -153,6 +153,23 @@ const localidades = ['Kennedy'];
 
 const formatearMoneda = cantidad => '$' + Number(cantidad).toLocaleString('es-CO');
 
+// Número de factura a partir del número de pedido (ej: BH-00011)
+const formatearNumeroFactura = id => 'BH-' + String(id).padStart(5, '0');
+
+// Nombres de los estados del pedido (lo que ve el usuario)
+const etiquetasEstado = {
+  'registrado': 'Pedido encargado',
+  'en proceso': 'Alistando pedido',
+  'listo': 'Listo para entregar',
+  'entregado': 'Entregado',
+  'cancelado': 'Cancelado'
+};
+const nombreEstado = estado => etiquetasEstado[estado] || estado;
+
+// Evita que un texto escrito por un usuario rompa el HTML
+const escaparHtml = texto => String(texto).replace(/[&<>"']/g, c =>
+  ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+
 const crearImagenPlaceholder = texto => 'data:image/svg+xml,' + encodeURIComponent(`
   <svg xmlns="http://www.w3.org/2000/svg" width="400" height="300">
     <rect width="100%" height="100%" fill="#dee2e6"/>
@@ -227,6 +244,13 @@ const guardarCarrito = carrito => {
 };
 
 function agregarProductoCarrito(producto, nombreEmpresa) {
+  // Las floristerías y el administrador no compran
+  const sesion = leerSesionActual();
+  if (sesion && sesion.rol !== 'cliente') {
+    mostrarAviso('Solo los clientes pueden hacer pedidos. Ingresa con una cuenta de cliente.', 'warning');
+    return;
+  }
+
   const carrito = leerCarrito();
   const existente = carrito.find(item => item.id === producto.id);
   if (existente) {
@@ -310,6 +334,12 @@ function enviarPedido() {
   const carrito = leerCarrito();
   if (!carrito.length) return;
 
+  // Las floristerías y el administrador NO pueden hacer pedidos
+  if (sesion && sesion.rol !== 'cliente') {
+    mostrarAviso('Solo los clientes pueden hacer pedidos. Ingresa con una cuenta de cliente.', 'warning');
+    return;
+  }
+
   // Cierra el carrito lateral y, cuando termina de cerrarse, abre la ventana indicada
   const panel = buscarElemento('#carritoLateral');
   const cerrarCarritoYMostrar = idModal => {
@@ -323,8 +353,8 @@ function enviarPedido() {
     }
   };
 
-  // Si no ha iniciado sesión como cliente, se le pide que acceda
-  if (!sesion || sesion.rol !== 'cliente') {
+  // Si no ha iniciado sesión, se le pide que acceda
+  if (!sesion) {
     cerrarCarritoYMostrar('#modalCuenta');
     return;
   }
@@ -335,16 +365,32 @@ function enviarPedido() {
     <ul class="list-group mb-3">
       ${carrito.map(item => `
         <li class="list-group-item d-flex justify-content-between">
-          <span>${item.cantidad} × ${item.nombre}</span>
+          <span>${item.cantidad} × ${escaparHtml(item.nombre)}</span>
           <span>${formatearMoneda(item.precio * item.cantidad)}</span>
         </li>`).join('')}
     </ul>
     <div class="d-flex justify-content-between"><span>Domicilio</span><span class="text-success">Gratis</span></div>
     <div class="d-flex justify-content-between fw-bold fs-5 my-2"><span>Total</span><span>${formatearMoneda(total)}</span></div>
+
+    <hr>
+    <p class="fw-semibold mb-2">Datos de entrega</p>
+    <label class="form-label">Dirección de entrega *</label>
+    <input id="direccionEntrega" class="form-control mb-2" placeholder="Ej: Calle 38 Sur #78-20, Kennedy">
+    <label class="form-label">Teléfono de contacto *</label>
+    <input id="telefonoEntrega" type="tel" class="form-control mb-2" placeholder="Ej: 3001234567">
+    <label class="form-label">Indicaciones (opcional)</label>
+    <textarea id="notasEntrega" rows="2" class="form-control mb-3" placeholder="Ej: Torre 2, apartamento 301"></textarea>
+
     <div class="d-flex gap-2 p-2 rounded-3 bg-light small">
       <i class="bi bi-cash-coin text-warning fs-5"></i>
       <span><b>Pago contra entrega:</b> pagas cuando recibas tu pedido.</span>
     </div>`;
+
+  // Recuerda la última dirección y teléfono usados por este cliente
+  const guardados = JSON.parse(localStorage.getItem('datosEntrega_' + sesion.sub) || '{}');
+  buscarElemento('#direccionEntrega').value = guardados.direccion || '';
+  buscarElemento('#telefonoEntrega').value = guardados.telefono || '';
+
   cerrarCarritoYMostrar('#modalConfirmar');
 }
 
@@ -361,7 +407,17 @@ function cancelarConfirmacion() {
 async function confirmarPedido() {
   const sesion = leerSesionActual();
   const carrito = leerCarrito();
-  if (!sesion || !carrito.length) return;
+  if (!sesion || sesion.rol !== 'cliente' || !carrito.length) return;
+
+  // Datos de entrega obligatorios
+  const direccion = buscarElemento('#direccionEntrega').value.trim();
+  const telefono = buscarElemento('#telefonoEntrega').value.trim();
+  const notas = buscarElemento('#notasEntrega').value.trim();
+  if (!direccion || !telefono) {
+    mostrarAviso('Escribe la dirección y el teléfono de entrega', 'warning');
+    return;
+  }
+  localStorage.setItem('datosEntrega_' + sesion.sub, JSON.stringify({ direccion, telefono }));
 
   const boton = buscarElemento('#botonConfirmar');
   boton.disabled = true; // evita enviar el pedido dos veces
@@ -370,14 +426,20 @@ async function confirmarPedido() {
   const ahora = new Date();
   const entrega = new Date(ahora.getTime() + MINUTOS_ENTREGA * 60000);
 
+  // El pedido queda en estado "registrado" = "Pedido encargado" para las floristerías
   const pedido = await llamarApi('/pedidos', {
     method: 'POST',
     body: {
       usuarioId: sesion.sub,
+      clienteNombre: sesion.nombre,
+      telefono: telefono,
+      direccion: direccion,
+      notas: notas,
       items: carrito.map(item => ({
         productoId: item.id,
         nombre: item.nombre,
         empresaId: item.empresaId,
+        empresa: item.empresa,
         cant: item.cantidad,
         precio: item.precio
       })),
@@ -401,19 +463,19 @@ async function confirmarPedido() {
   guardarCarrito([]);
 
   // Arma la factura
-  const numeroFactura = 'BH-' + String(pedido.id).padStart(5, '0');
   buscarElemento('#contenidoFactura').innerHTML = `
     <div class="d-flex justify-content-between mb-3">
-      <div><small class="text-muted d-block">Factura</small><b>${numeroFactura}</b></div>
+      <div><small class="text-muted d-block">Factura</small><b>${formatearNumeroFactura(pedido.id)}</b></div>
       <div class="text-end"><small class="text-muted d-block">Fecha</small><b>${ahora.toLocaleDateString('es-CO')} · ${horaCorta(ahora)}</b></div>
     </div>
-    <p class="mb-3"><small class="text-muted d-block">Cliente</small><b>${sesion.nombre}</b></p>
+    <p class="mb-2"><small class="text-muted d-block">Cliente</small><b>${escaparHtml(sesion.nombre)}</b></p>
+    <p class="mb-3"><small class="text-muted d-block">Dirección de entrega</small><b>${escaparHtml(direccion)}</b><br><small>Tel. ${escaparHtml(telefono)}</small></p>
     <table class="table table-sm align-middle">
       <thead><tr><th>Producto</th><th class="text-center">Cant.</th><th class="text-end">Valor</th></tr></thead>
       <tbody>
         ${carrito.map(item => `
           <tr>
-            <td>${item.nombre}<br><small class="text-muted">${formatearMoneda(item.precio)} c/u</small></td>
+            <td>${escaparHtml(item.nombre)}<br><small class="text-muted">${formatearMoneda(item.precio)} c/u</small></td>
             <td class="text-center">${item.cantidad}</td>
             <td class="text-end">${formatearMoneda(item.precio * item.cantidad)}</td>
           </tr>`).join('')}
@@ -442,21 +504,38 @@ async function confirmarPedido() {
   boton.disabled = false;
 }
 
+// ============================================================
+//  Notificaciones (cambian según el rol)
+// ============================================================
 async function cargarNotificaciones(sesion) {
   if (!sesion) return [];
-  const [pedidos, productos] = await Promise.all([
+  const [pedidos, productos, usuarios] = await Promise.all([
     llamarApi('/pedidos').catch(() => []),
-    llamarApi('/productos').catch(() => [])
+    llamarApi('/productos').catch(() => []),
+    llamarApi('/usuarios').catch(() => [])
   ]);
   const alertas = [];
+  const nombreCliente = p => p.clienteNombre || (usuarios.find(u => u.id === p.usuarioId) || {}).nombre || 'Un cliente';
 
   if (sesion.rol === 'cliente') {
+    // El cliente ve en qué estado va cada uno de sus pedidos
     pedidos.filter(p => p.usuarioId == sesion.sub)
-      .forEach(p => alertas.push(['Pedido #' + p.id, 'Estado: ' + p.estado]));
+      .forEach(p => alertas.push(['Pedido #' + p.id, 'Estado: ' + nombreEstado(p.estado)]));
   } else {
     const esPropio = id => sesion.rol === 'admin' || id === sesion.empresaId;
-    pedidos.filter(p => p.items.some(i => esPropio(i.empresaId)))
-      .forEach(p => alertas.push(['Nuevo pedido recibido', `Pedido #${p.id} — ${formatearMoneda(p.total)}`]));
+
+    // Pedidos nuevos "encargados" que la floristería debe alistar
+    pedidos.filter(p => p.estado === 'registrado' && p.items.some(i => esPropio(i.empresaId)))
+      .forEach(p => {
+        const propios = p.items.filter(i => esPropio(i.empresaId));
+        const unidades = propios.reduce((s, i) => s + i.cant, 0);
+        const valor = propios.reduce((s, i) => s + i.cant * i.precio, 0);
+        alertas.push([
+          sesion.rol === 'admin' ? 'Nuevo pedido recibido' : 'Pedido encargado',
+          `Pedido #${p.id} de ${nombreCliente(p)}: ${unidades} unidad(es) por alistar — ${formatearMoneda(valor)}`
+        ]);
+      });
+
     productos.filter(p => esPropio(p.empresaId) && p.stock <= 5)
       .forEach(p => alertas.push(['Alerta de stock mínimo', `${p.nombre}: ${p.stock} unidades.`]));
   }
@@ -510,9 +589,11 @@ async function montarInterfazComun() {
                   <a class="d-block text-center small p-2" href="${sesion && sesion.rol !== 'cliente' ? 'panel.html' : '#'}">Ver todas</a>
                 </div>
               </div>
+              ${sesion && sesion.rol !== 'cliente' ? '' : `
               <button class="btn btn-sm position-relative" data-bs-toggle="offcanvas" data-bs-target="#carritoLateral">
                <i class="bi bi-cart3"></i> <span id="contadorCarrito" class="badge rounded-pill bg-warning text-dark position-absolute top-0 start-100 translate-middle">0</span>
               </button>
+              `}
               ${sesion ? `
                 <div class="dropdown">
                   <button class="btn btn-primary btn-sm rounded-pill dropdown-toggle" data-bs-toggle="dropdown">${sesion.nombre}</button>
@@ -612,7 +693,7 @@ async function montarInterfazComun() {
       </div>
     </div>
     <div class="modal fade" id="modalConfirmar" tabindex="-1">
-      <div class="modal-dialog modal-dialog-centered">
+      <div class="modal-dialog modal-dialog-centered modal-dialog-scrollable">
         <div class="modal-content">
           <div class="modal-header">
             <h5 class="modal-title">Confirmar pedido</h5>
@@ -643,7 +724,5 @@ async function montarInterfazComun() {
 
   refrescarCarrito();
 }
-
-document.addEventListener('DOMContentLoaded', montarInterfazComun);
 
 document.addEventListener('DOMContentLoaded', montarInterfazComun);
