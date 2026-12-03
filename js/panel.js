@@ -370,7 +370,7 @@ function mostrarFactura(idPedido) {
                         </tbody>
                     </table>
                     <div class="text-end fw-bold fs-5">Total: ${formatearMoneda(pedido.total)}</div>
-                    <div class="text-end mt-1">Pago: ${pedido.pago || '—'}</div>
+                    <div class="text-end mt-1">Pago: Contra entrega</div>
                 </div>
             `;
 
@@ -455,7 +455,7 @@ function mostrarFactura(idPedido) {
                         </tbody>
                     </table>
                     <div class="text-end fw-bold fs-5">Total: ${formatearMoneda(pedido.total)}</div>
-                    <div class="text-end mt-1">Pago: ${pedido.pago || '—'}</div>
+                    <div class="text-end mt-1">Pago: Contra entrega</div>
                 </div>
             `;
 
@@ -540,7 +540,7 @@ function mostrarFactura(idPedido) {
                         </tbody>
                     </table>
                     <div class="text-end fw-bold fs-5">Total: ${formatearMoneda(pedido.total)}</div>
-                    <div class="text-end mt-1">Pago: ${pedido.pago || '—'}</div>
+                    <div class="text-end mt-1">Pago: Contra entrega</div>
                 </div>
             `;
 
@@ -710,7 +710,7 @@ function mostrarFactura(idPedido) {
                         </tbody>
                     </table>
                     <div class="text-end fw-bold fs-5">Total: ${formatearMoneda(pedido.total)}</div>
-                    <div class="text-end mt-1">Pago: ${pedido.pago || '—'}</div>
+                    <div class="text-end mt-1">Pago: Contra entrega</div>
                 </div>
             `;
 
@@ -796,7 +796,7 @@ function mostrarFactura(idPedido) {
                         </tbody>
                     </table>
                     <div class="text-end fw-bold fs-5">Total: ${formatearMoneda(pedido.total)}</div>
-                    <div class="text-end mt-1">Pago: ${pedido.pago || '—'}</div>
+                    <div class="text-end mt-1">Pago: Contra entrega</div>
                 </div>
             `;
 
