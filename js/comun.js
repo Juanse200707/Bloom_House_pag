@@ -461,8 +461,8 @@ function enviarPedido() {
           <span>${formatearMoneda(item.precio * item.cantidad)}</span>
         </li>`).join('')}
     </ul>
-    <div class="d-flex justify-content-between"><span>Domicilio</span><span class="text-success">Gratis</span></div>
-    <div class="d-flex justify-content-between fw-bold fs-5 my-2"><span>Total</span><span>${formatearMoneda(total)}</span></div>
+    <div class="d-flex justify-content-between"><span>${t("domicilio")}</span><span class="text-success">${t("gratis")}</span></div>
+    <div class="d-flex justify-content-between fw-bold fs-5 my-2"><span>${t("total")}</span><span>${formatearMoneda(total)}</span></div>
 
     <hr>
     <p class="fw-semibold mb-2">Datos de entrega</p>
@@ -573,8 +573,8 @@ async function confirmarPedido() {
           </tr>`).join('')}
       </tbody>
     </table>
-    <div class="d-flex justify-content-between"><span>Subtotal</span><span>${formatearMoneda(total)}</span></div>
-    <div class="d-flex justify-content-between"><span>Domicilio</span><span class="text-success">Gratis</span></div>
+    <div class="d-flex justify-content-between"><span>${t("subtotal")}</span><span>${formatearMoneda(total)}</span></div>
+    <div class="d-flex justify-content-between"><span>${t("domicilio")}</span><span class="text-success">${t("gratis")}</span></div>
     <div class="d-flex justify-content-between fw-bold fs-5 my-2"><span>Total a pagar</span><span>${formatearMoneda(total)}</span></div>
     <div class="d-flex gap-2 p-2 mb-2 rounded-3 bg-light small">
       <i class="bi bi-cash-coin text-warning fs-5"></i>
@@ -653,9 +653,9 @@ async function montarInterfazComun() {
           </button>
           <div class="collapse navbar-collapse" id="menuNav">
             <ul class="navbar-nav mx-auto">
-              ${enlace('index.html', 'Marketplace')}
-              ${enlace('floristerias.html', 'Floristerías')}
-              ${enlace('nosotros.html', 'Nosotros')}
+              ${enlace('index.html', t('marketplace'))}
+              ${enlace('floristerias.html', t('floristerias'))}
+              ${enlace('nosotros.html', t('nosotros'))}
             </ul>
             <div class="d-flex align-items-center gap-2">
               <a class="btn btn-sm" href="index.html#buscar"><i class="bi bi-search"></i></a>
@@ -673,14 +673,14 @@ async function montarInterfazComun() {
                  <i class="bi bi-bell"></i> ${notificaciones.length ? `<span class="badge rounded-pill bg-danger position-absolute top-0 start-100 translate-middle">${notificaciones.length}</span>` : ''}
                 </button>
                 <div class="dropdown-menu dropdown-menu-end p-0" style="min-width:300px">
-                  <div class="p-2 fw-semibold border-bottom">Notificaciones <span class="badge bg-primary">${notificaciones.length}</span></div>
+                  <div class="p-2 fw-semibold border-bottom">${t("notificaciones")} <span class="badge bg-primary">${notificaciones.length}</span></div>
                   ${notificaciones.slice(0, 5).map(n => `
                     <div class="p-2 border-bottom">
                       <div class="fw-semibold small">${n[0]}</div>
                       <div class="small text-muted">${n[1]}</div>
                     </div>
-                  `).join('') || '<div class="p-2 small">Sin notificaciones</div>'}
-                  <a class="d-block text-center small p-2" href="${sesion && sesion.rol !== 'cliente' ? 'panel.html' : '#'}">Ver todas</a>
+                  `).join('') || '<div class="p-2 small">${t("sinNotificaciones")}</div>'}
+                  <a class="d-block text-center small p-2" href="${sesion && sesion.rol !== 'cliente' ? 'panel.html' : '#'}">${t("verTodas")}</a>
                 </div>
               </div>
               ${sesion && sesion.rol !== 'cliente' ? '' : `
@@ -693,11 +693,11 @@ async function montarInterfazComun() {
                   <button class="btn btn-primary btn-sm rounded-pill dropdown-toggle" data-bs-toggle="dropdown">${sesion.nombre}</button>
                   <ul class="dropdown-menu dropdown-menu-end">
                     ${sesion.rol !== 'cliente' ? '<li><a class="dropdown-item" href="panel.html">Mi panel</a></li>' : ''}
-                    <li><button class="dropdown-item" onclick="cerrarSesion()">Cerrar sesión</button></li>
+                    <li><button class="dropdown-item" onclick="cerrarSesion()">${t('cerrarSesion')}</button></li>
                   </ul>
                 </div>
               ` : `
-                <button class="btn btn-primary btn-sm rounded-pill" data-bs-toggle="modal" data-bs-target="#modalCuenta">Mi Cuenta</button>
+                <button class="btn btn-primary btn-sm rounded-pill" data-bs-toggle="modal" data-bs-target="#modalCuenta">${t('miCuenta')}</button>
               `}
             </div>
           </div>
@@ -717,7 +717,7 @@ async function montarInterfazComun() {
               <small>Marketplace y red de distribución floral colombiana.</small>
             </div>
             <div class="col-6 col-md-3">
-              <h6 class="text-warning">Plataforma</h6>
+              <h6 class="text-warning">${t("plataforma")}</h6>
               <ul class="list-unstyled small">
                 <li><a class="link-light" href="index.html">Marketplace</a></li>
                 <li><a class="link-light" href="floristerias.html">Floristerías aliadas</a></li>
@@ -726,16 +726,16 @@ async function montarInterfazComun() {
               </ul>
             </div>
             <div class="col-6 col-md-3">
-              <h6 class="text-warning">Institucional</h6>
+              <h6 class="text-warning">${t("institucional")}</h6>
               <ul class="list-unstyled small">
-                <li><a class="link-light" href="terminos.html">Términos y Condiciones</a></li>
+                <li><a class="link-light" href="terminos.html">${t("terminos")}</a></li>
                 <li>Política de privacidad</li>
                 <li>Política de devoluciones</li>
                 <li>Preguntas frecuentes</li>
               </ul>
             </div>
             <div class="col-md-3">
-              <h6 class="text-warning">Contacto</h6>
+              <h6 class="text-warning">${t("contacto")}</h6>
               <ul class="list-unstyled small">
                 <li>+57 300 123 4567</li>
                 <li>hola@bloomhouse.co</li>
@@ -755,15 +755,15 @@ async function montarInterfazComun() {
       <div class="modal-dialog modal-dialog-centered">
         <div class="modal-content">
           <div class="modal-header">
-            <h5 class="modal-title">Acceder a Bloom House</h5>
+            <h5 class="modal-title">${t("acceder")}</h5>
             <button class="btn-close" data-bs-dismiss="modal"></button>
           </div>
           <div class="modal-body">
             <p class="text-muted">Selecciona tu tipo de cuenta para continuar</p>
             <div class="list-group">
-              <a class="list-group-item list-group-item-action" href="autenticacion.html?tipo=cliente"><b>Cliente</b><br><small>Compra flores y realiza pedidos a domicilio</small></a>
-              <a class="list-group-item list-group-item-action" href="autenticacion.html?tipo=empresa"><b>Floristería Aliada</b><br><small>Gestiona tu tienda y catálogo de productos</small></a>
-              <a class="list-group-item list-group-item-action" href="autenticacion.html?tipo=admin"><b>Administrador</b><br><small>Acceso completo al sistema de gestión</small></a>
+              <a class="list-group-item list-group-item-action" href="autenticacion.html?tipo=cliente"><b>${t("cliente")}</b><br><small>Compra flores y realiza pedidos a domicilio</small></a>
+              <a class="list-group-item list-group-item-action" href="autenticacion.html?tipo=empresa"><b>${t("floristeria")}</b><br><small>Gestiona tu tienda y catálogo de productos</small></a>
+              <a class="list-group-item list-group-item-action" href="autenticacion.html?tipo=admin"><b>${t("admin")}</b><br><small>Acceso completo al sistema de gestión</small></a>
             </div>
           </div>
         </div>
@@ -771,19 +771,19 @@ async function montarInterfazComun() {
     </div>
     <div class="offcanvas offcanvas-end" id="carritoLateral">
       <div class="offcanvas-header">
-        <h5>Mi Carrito</h5>
+        <h5>${t('carrito')}</h5>
         <button class="btn-close" data-bs-dismiss="offcanvas"></button>
       </div>
       <div class="offcanvas-body" id="contenidoCarrito"></div>
       <div class="p-3 border-top">
-        <div class="d-flex justify-content-between"><span>Subtotal</span><span id="subtotalCarrito"></span></div>
-        <div class="d-flex justify-content-between"><span>Domicilio</span><span class="text-success">Gratis</span></div>
-        <div class="d-flex justify-content-between fw-bold my-2"><span>Total</span><span id="totalCarrito"></span></div>
+        <div class="d-flex justify-content-between"><span>${t("subtotal")}</span><span id="subtotalCarrito"></span></div>
+        <div class="d-flex justify-content-between"><span>${t("domicilio")}</span><span class="text-success">${t("gratis")}</span></div>
+        <div class="d-flex justify-content-between fw-bold my-2"><span>${t("total")}</span><span id="totalCarrito"></span></div>
         <div class="d-flex gap-2 p-2 mb-2 rounded-3 bg-white small">
           <i class="bi bi-cash-coin text-warning fs-5"></i>
           <span><b>Pago contra entrega:</b> pagas cuando recibas tu pedido.</span>
         </div>
-        <button class="btn btn-primary w-100" onclick="enviarPedido()">Finalizar pedido</button>
+        <button class="btn btn-primary w-100" onclick="enviarPedido()">${t('finalizar')}</button>
       </div>
     </div>
     <div class="modal fade" id="modalConfirmar" tabindex="-1">
@@ -842,25 +842,57 @@ const textos = {
     nosotros: 'Nosotros',
     miCuenta: 'Mi Cuenta',
     cerrarSesion: 'Cerrar sesión',
+    miPanel: 'Mi panel',
     carrito: 'Mi Carrito',
     finalizar: 'Finalizar pedido',
     buscar: 'Buscar flores, floristerías...',
     pedidos: 'Pedidos',
     verDetalle: 'Ver detalle',
-    contraEntrega: 'Contra entrega'
+    contraEntrega: 'Contra entrega',
+    notificaciones: 'Notificaciones',
+    verTodas: 'Ver todas',
+    sinNotificaciones: 'Sin notificaciones',
+    subtotal: 'Subtotal',
+    domicilio: 'Domicilio',
+    total: 'Total',
+    gratis: 'Gratis',
+    plataforma: 'Plataforma',
+    institucional: 'Institucional',
+    contacto: 'Contacto',
+    terminos: 'Términos y Condiciones',
+    acceder: 'Acceder a Bloom House',
+    cliente: 'Cliente',
+    floristeria: 'Floristería Aliada',
+    admin: 'Administrador'
   },
   en: {
     marketplace: 'Marketplace',
     floristerias: 'Florists',
-    nosotros: 'About us',
+    nosotros: 'About Us',
     miCuenta: 'My Account',
     cerrarSesion: 'Log out',
+    miPanel: 'My Panel',
     carrito: 'My Cart',
-    finalizar: 'Place order',
+    finalizar: 'Place Order',
     buscar: 'Search flowers, florists...',
     pedidos: 'Orders',
-    verDetalle: 'View details',
-    contraEntrega: 'Cash on delivery'
+    verDetalle: 'View Details',
+    contraEntrega: 'Cash on Delivery',
+    notificaciones: 'Notifications',
+    verTodas: 'View All',
+    sinNotificaciones: 'No notifications',
+    subtotal: 'Subtotal',
+    domicilio: 'Delivery',
+    total: 'Total',
+    gratis: 'Free',
+    plataforma: 'Platform',
+    institucional: 'Institutional',
+    contacto: 'Contact',
+    terminos: 'Terms and Conditions',
+    acceder: 'Access Bloom House',
+    cliente: 'Customer',
+    floristeria: 'Partner Florist',
+    admin: 'Administrator'
   }
 };
 
@@ -880,11 +912,10 @@ function t(clave) {
 
 function aplicarTraduccion() {
   const idioma = obtenerIdioma();
-  // Actualiza el texto del botón de idioma
   const span = document.getElementById('idiomaActual');
   if (span) span.textContent = idioma === 'en' ? 'EN' : 'ES';
 
-  // Ejemplo: traducir algunos elementos comunes si existen
+  // Traduce elementos que tengan el atributo data-i18n
   document.querySelectorAll('[data-i18n]').forEach(el => {
     const clave = el.getAttribute('data-i18n');
     if (textos[idioma] && textos[idioma][clave]) {
