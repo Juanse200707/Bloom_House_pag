@@ -865,25 +865,6 @@ function cambiarIdioma(codigo) {
   location.reload();
 }
 
-
-// ------------------------------------------------------------
-//  LISTAS DE OPCIONES
-// ------------------------------------------------------------
-// Estas listas se usan para llenar menús desplegables y filtros
-// (por ejemplo, el filtro de categorías en el marketplace).
-const categoriasDisponibles = ['Ramos', 'Arreglos florales', 'Plantas', 'Detalles y regalos', 'Eventos y duelo'];
-const tiposDeFlores = ['Rosas', 'Girasoles', 'Tulipanes', 'Orquídeas', 'Claveles', 'Lirios', 'Gerberas', 'Margaritas', 'Hortensias', 'Mixtas', 'Suculenta', 'Anturio'];
-const localidades = ['Kennedy'];
-
-
-// ------------------------------------------------------------
-//  FORMATO DE DINERO
-// ------------------------------------------------------------
-// Convierte un número en dinero con formato colombiano.
-// Ejemplo: 85000 -> "$85.000"
-const formatearMoneda = cantidad => '$' + Number(cantidad).toLocaleString('es-CO');
-
-
 // ------------------------------------------------------------
 //  IMAGEN DE RELLENO
 // ------------------------------------------------------------
