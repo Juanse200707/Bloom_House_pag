@@ -247,25 +247,20 @@ async function cargarPanel() {
         tablaPedidos.innerHTML = misPedidos.map(pedido => `
             <tr>
                 <td>#${pedido.id}</td>
-                <!-- Lista de productos del pedido, ej: "Ramo de girasoles x2, Suculenta x1" -->
                 <td>${pedido.items.map(item => item.nombre + ' x' + item.cant).join(', ')}</td>
                 <td>${formatearMoneda(pedido.total)}</td>
                 <td>
-                    <!-- Menú para cambiar el estado del pedido. Al elegir uno, se guarda solo.
-                         El estado actual aparece ya seleccionado ("selected"). -->
-                    <select
-                        class="form-select form-select-sm"
-                        onchange="actualizarEstadoPedido(${pedido.id}, this.value)"
-                    >
+                    <select class="form-select form-select-sm" onchange="actualizarEstadoPedido(${pedido.id}, this.value)">
                         ${['registrado', 'en proceso', 'listo', 'entregado'].map(estado => `
-                            <option ${estado === pedido.estado ? 'selected' : ''}>
-                                ${estado}
-                            </option>
+                            <option ${estado === pedido.estado ? 'selected' : ''}>${estado}</option>
                         `).join('')}
                     </select>
                 </td>
+                <td>
+                    <button class="btn btn-sm btn-outline-primary" onclick="mostrarFactura(${pedido.id})">Ver factura</button>
+                </td>
             </tr>
-        `).join('') || '<tr><td>Sin pedidos</td></tr>';  // si no hay pedidos, muestra este mensaje
+        `).join('') || '<tr><td colspan="5">Sin pedidos</td></tr>';
     }
 
     // ---------- SECCIÓN SOLO PARA EL ADMINISTRADOR ----------
@@ -321,7 +316,82 @@ async function actualizarProducto(idProducto, datos) {
         method: 'PATCH',
         body: datos
     });
-    cargarPanel();
+    
+// ============================================================
+//  MOSTRAR FACTURA / DETALLE DEL PEDIDO
+// ============================================================
+//  Abre una ventana con el formato de factura (Pedido #, Factura,
+//  datos del cliente, productos, cantidades y precios).
+function mostrarFactura(idPedido) {
+    llamarApi('/pedidos/' + idPedido).then(pedido => {
+        llamarApi('/usuarios/' + pedido.usuarioId).then(cliente => {
+            const numeroFactura = formatearNumeroFactura(pedido.id);
+            const fecha = new Date(pedido.fecha).toLocaleString('es-CO');
+
+            const html = `
+                <div class="p-3">
+                    <h5>Pedido #${pedido.id} · Factura ${numeroFactura}</h5>
+                    <hr>
+                    <div class="row mb-2">
+                        <div class="col-6"><strong>Cliente</strong><br>${cliente.nombre || '—'}</div>
+                        <div class="col-6 text-end"><strong>Teléfono</strong><br>${cliente.telefono || 'No registrado'}</div>
+                    </div>
+                    <div class="row mb-2">
+                        <div class="col-6"><strong>Fecha del pedido</strong><br>${fecha}</div>
+                        <div class="col-6 text-end"><strong>Dirección de entrega</strong><br>${pedido.direccion || 'No especificada'}</div>
+                    </div>
+                    <div class="mb-3"><strong>Indicaciones del cliente</strong><br>${pedido.indicaciones || 'Ninguna'}</div>
+                    <table class="table table-sm">
+                        <thead>
+                            <tr>
+                                <th>PRODUCTO</th>
+                                <th class="text-center">CANTIDAD</th>
+                                <th class="text-end">PRECIO UNIT.</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            ${pedido.items.map(item => `
+                                <tr>
+                                    <td>${item.nombre}</td>
+                                    <td class="text-center">${item.cant}</td>
+                                    <td class="text-end">${formatearMoneda(item.precio)}</td>
+                                </tr>
+                            `).join('')}
+                        </tbody>
+                    </table>
+                    <div class="text-end fw-bold fs-5">Total: ${formatearMoneda(pedido.total)}</div>
+                    <div class="text-end mt-1">Pago: ${pedido.pago || '—'}</div>
+                </div>
+            `;
+
+            let modal = document.getElementById('modalFactura');
+            if (!modal) {
+                modal = document.createElement('div');
+                modal.id = 'modalFactura';
+                modal.className = 'modal fade';
+                modal.innerHTML = `
+                    <div class="modal-dialog modal-lg">
+                        <div class="modal-content">
+                            <div class="modal-header">
+                                <h5 class="modal-title">Detalle del pedido</h5>
+                                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                            </div>
+                            <div class="modal-body" id="contenidoFactura"></div>
+                            <div class="modal-footer">
+                                <button class="btn btn-secondary" data-bs-dismiss="modal">Cerrar</button>
+                            </div>
+                        </div>
+                    </div>`;
+                document.body.appendChild(modal);
+            }
+            document.getElementById('contenidoFactura').innerHTML = html;
+            new bootstrap.Modal(modal).show();
+        }).catch(() => mostrarAviso('No se encontró el cliente', 'danger'));
+    }).catch(() => mostrarAviso('No se pudo cargar la factura', 'danger'));
+}
+
+
+cargarPanel();
 }
 
 // Elimina un producto, pero antes pregunta "¿Eliminar producto?".
@@ -331,7 +401,82 @@ async function eliminarProducto(idProducto) {
         await llamarApi('/productos/' + idProducto, {
             method: 'DELETE'
         });
-        cargarPanel();
+        
+// ============================================================
+//  MOSTRAR FACTURA / DETALLE DEL PEDIDO
+// ============================================================
+//  Abre una ventana con el formato de factura (Pedido #, Factura,
+//  datos del cliente, productos, cantidades y precios).
+function mostrarFactura(idPedido) {
+    llamarApi('/pedidos/' + idPedido).then(pedido => {
+        llamarApi('/usuarios/' + pedido.usuarioId).then(cliente => {
+            const numeroFactura = formatearNumeroFactura(pedido.id);
+            const fecha = new Date(pedido.fecha).toLocaleString('es-CO');
+
+            const html = `
+                <div class="p-3">
+                    <h5>Pedido #${pedido.id} · Factura ${numeroFactura}</h5>
+                    <hr>
+                    <div class="row mb-2">
+                        <div class="col-6"><strong>Cliente</strong><br>${cliente.nombre || '—'}</div>
+                        <div class="col-6 text-end"><strong>Teléfono</strong><br>${cliente.telefono || 'No registrado'}</div>
+                    </div>
+                    <div class="row mb-2">
+                        <div class="col-6"><strong>Fecha del pedido</strong><br>${fecha}</div>
+                        <div class="col-6 text-end"><strong>Dirección de entrega</strong><br>${pedido.direccion || 'No especificada'}</div>
+                    </div>
+                    <div class="mb-3"><strong>Indicaciones del cliente</strong><br>${pedido.indicaciones || 'Ninguna'}</div>
+                    <table class="table table-sm">
+                        <thead>
+                            <tr>
+                                <th>PRODUCTO</th>
+                                <th class="text-center">CANTIDAD</th>
+                                <th class="text-end">PRECIO UNIT.</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            ${pedido.items.map(item => `
+                                <tr>
+                                    <td>${item.nombre}</td>
+                                    <td class="text-center">${item.cant}</td>
+                                    <td class="text-end">${formatearMoneda(item.precio)}</td>
+                                </tr>
+                            `).join('')}
+                        </tbody>
+                    </table>
+                    <div class="text-end fw-bold fs-5">Total: ${formatearMoneda(pedido.total)}</div>
+                    <div class="text-end mt-1">Pago: ${pedido.pago || '—'}</div>
+                </div>
+            `;
+
+            let modal = document.getElementById('modalFactura');
+            if (!modal) {
+                modal = document.createElement('div');
+                modal.id = 'modalFactura';
+                modal.className = 'modal fade';
+                modal.innerHTML = `
+                    <div class="modal-dialog modal-lg">
+                        <div class="modal-content">
+                            <div class="modal-header">
+                                <h5 class="modal-title">Detalle del pedido</h5>
+                                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                            </div>
+                            <div class="modal-body" id="contenidoFactura"></div>
+                            <div class="modal-footer">
+                                <button class="btn btn-secondary" data-bs-dismiss="modal">Cerrar</button>
+                            </div>
+                        </div>
+                    </div>`;
+                document.body.appendChild(modal);
+            }
+            document.getElementById('contenidoFactura').innerHTML = html;
+            new bootstrap.Modal(modal).show();
+        }).catch(() => mostrarAviso('No se encontró el cliente', 'danger'));
+    }).catch(() => mostrarAviso('No se pudo cargar la factura', 'danger'));
+}
+
+
+cargarPanel();
     }
 }
 
@@ -341,7 +486,82 @@ async function eliminarUsuario(idUsuario) {
         await llamarApi('/usuarios/' + idUsuario, {
             method: 'DELETE'
         });
-        cargarPanel();
+        
+// ============================================================
+//  MOSTRAR FACTURA / DETALLE DEL PEDIDO
+// ============================================================
+//  Abre una ventana con el formato de factura (Pedido #, Factura,
+//  datos del cliente, productos, cantidades y precios).
+function mostrarFactura(idPedido) {
+    llamarApi('/pedidos/' + idPedido).then(pedido => {
+        llamarApi('/usuarios/' + pedido.usuarioId).then(cliente => {
+            const numeroFactura = formatearNumeroFactura(pedido.id);
+            const fecha = new Date(pedido.fecha).toLocaleString('es-CO');
+
+            const html = `
+                <div class="p-3">
+                    <h5>Pedido #${pedido.id} · Factura ${numeroFactura}</h5>
+                    <hr>
+                    <div class="row mb-2">
+                        <div class="col-6"><strong>Cliente</strong><br>${cliente.nombre || '—'}</div>
+                        <div class="col-6 text-end"><strong>Teléfono</strong><br>${cliente.telefono || 'No registrado'}</div>
+                    </div>
+                    <div class="row mb-2">
+                        <div class="col-6"><strong>Fecha del pedido</strong><br>${fecha}</div>
+                        <div class="col-6 text-end"><strong>Dirección de entrega</strong><br>${pedido.direccion || 'No especificada'}</div>
+                    </div>
+                    <div class="mb-3"><strong>Indicaciones del cliente</strong><br>${pedido.indicaciones || 'Ninguna'}</div>
+                    <table class="table table-sm">
+                        <thead>
+                            <tr>
+                                <th>PRODUCTO</th>
+                                <th class="text-center">CANTIDAD</th>
+                                <th class="text-end">PRECIO UNIT.</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            ${pedido.items.map(item => `
+                                <tr>
+                                    <td>${item.nombre}</td>
+                                    <td class="text-center">${item.cant}</td>
+                                    <td class="text-end">${formatearMoneda(item.precio)}</td>
+                                </tr>
+                            `).join('')}
+                        </tbody>
+                    </table>
+                    <div class="text-end fw-bold fs-5">Total: ${formatearMoneda(pedido.total)}</div>
+                    <div class="text-end mt-1">Pago: ${pedido.pago || '—'}</div>
+                </div>
+            `;
+
+            let modal = document.getElementById('modalFactura');
+            if (!modal) {
+                modal = document.createElement('div');
+                modal.id = 'modalFactura';
+                modal.className = 'modal fade';
+                modal.innerHTML = `
+                    <div class="modal-dialog modal-lg">
+                        <div class="modal-content">
+                            <div class="modal-header">
+                                <h5 class="modal-title">Detalle del pedido</h5>
+                                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                            </div>
+                            <div class="modal-body" id="contenidoFactura"></div>
+                            <div class="modal-footer">
+                                <button class="btn btn-secondary" data-bs-dismiss="modal">Cerrar</button>
+                            </div>
+                        </div>
+                    </div>`;
+                document.body.appendChild(modal);
+            }
+            document.getElementById('contenidoFactura').innerHTML = html;
+            new bootstrap.Modal(modal).show();
+        }).catch(() => mostrarAviso('No se encontró el cliente', 'danger'));
+    }).catch(() => mostrarAviso('No se pudo cargar la factura', 'danger'));
+}
+
+
+cargarPanel();
     }
 }
 
@@ -436,7 +656,82 @@ if (formularioProducto) {
 
         // Cerramos la ventana y actualizamos el panel para ver el cambio.
         if (modalProducto) modalProducto.hide();
-        cargarPanel();
+        
+// ============================================================
+//  MOSTRAR FACTURA / DETALLE DEL PEDIDO
+// ============================================================
+//  Abre una ventana con el formato de factura (Pedido #, Factura,
+//  datos del cliente, productos, cantidades y precios).
+function mostrarFactura(idPedido) {
+    llamarApi('/pedidos/' + idPedido).then(pedido => {
+        llamarApi('/usuarios/' + pedido.usuarioId).then(cliente => {
+            const numeroFactura = formatearNumeroFactura(pedido.id);
+            const fecha = new Date(pedido.fecha).toLocaleString('es-CO');
+
+            const html = `
+                <div class="p-3">
+                    <h5>Pedido #${pedido.id} · Factura ${numeroFactura}</h5>
+                    <hr>
+                    <div class="row mb-2">
+                        <div class="col-6"><strong>Cliente</strong><br>${cliente.nombre || '—'}</div>
+                        <div class="col-6 text-end"><strong>Teléfono</strong><br>${cliente.telefono || 'No registrado'}</div>
+                    </div>
+                    <div class="row mb-2">
+                        <div class="col-6"><strong>Fecha del pedido</strong><br>${fecha}</div>
+                        <div class="col-6 text-end"><strong>Dirección de entrega</strong><br>${pedido.direccion || 'No especificada'}</div>
+                    </div>
+                    <div class="mb-3"><strong>Indicaciones del cliente</strong><br>${pedido.indicaciones || 'Ninguna'}</div>
+                    <table class="table table-sm">
+                        <thead>
+                            <tr>
+                                <th>PRODUCTO</th>
+                                <th class="text-center">CANTIDAD</th>
+                                <th class="text-end">PRECIO UNIT.</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            ${pedido.items.map(item => `
+                                <tr>
+                                    <td>${item.nombre}</td>
+                                    <td class="text-center">${item.cant}</td>
+                                    <td class="text-end">${formatearMoneda(item.precio)}</td>
+                                </tr>
+                            `).join('')}
+                        </tbody>
+                    </table>
+                    <div class="text-end fw-bold fs-5">Total: ${formatearMoneda(pedido.total)}</div>
+                    <div class="text-end mt-1">Pago: ${pedido.pago || '—'}</div>
+                </div>
+            `;
+
+            let modal = document.getElementById('modalFactura');
+            if (!modal) {
+                modal = document.createElement('div');
+                modal.id = 'modalFactura';
+                modal.className = 'modal fade';
+                modal.innerHTML = `
+                    <div class="modal-dialog modal-lg">
+                        <div class="modal-content">
+                            <div class="modal-header">
+                                <h5 class="modal-title">Detalle del pedido</h5>
+                                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                            </div>
+                            <div class="modal-body" id="contenidoFactura"></div>
+                            <div class="modal-footer">
+                                <button class="btn btn-secondary" data-bs-dismiss="modal">Cerrar</button>
+                            </div>
+                        </div>
+                    </div>`;
+                document.body.appendChild(modal);
+            }
+            document.getElementById('contenidoFactura').innerHTML = html;
+            new bootstrap.Modal(modal).show();
+        }).catch(() => mostrarAviso('No se encontró el cliente', 'danger'));
+    }).catch(() => mostrarAviso('No se pudo cargar la factura', 'danger'));
+}
+
+
+cargarPanel();
     };
 }
 
@@ -447,4 +742,79 @@ if (formularioProducto) {
 //  Se llama a cargarPanel() una vez al final, para que al abrir
 //  la página se dibuje todo desde el principio.
 // ============================================================
+
+// ============================================================
+//  MOSTRAR FACTURA / DETALLE DEL PEDIDO
+// ============================================================
+//  Abre una ventana con el formato de factura (Pedido #, Factura,
+//  datos del cliente, productos, cantidades y precios).
+function mostrarFactura(idPedido) {
+    llamarApi('/pedidos/' + idPedido).then(pedido => {
+        llamarApi('/usuarios/' + pedido.usuarioId).then(cliente => {
+            const numeroFactura = formatearNumeroFactura(pedido.id);
+            const fecha = new Date(pedido.fecha).toLocaleString('es-CO');
+
+            const html = `
+                <div class="p-3">
+                    <h5>Pedido #${pedido.id} · Factura ${numeroFactura}</h5>
+                    <hr>
+                    <div class="row mb-2">
+                        <div class="col-6"><strong>Cliente</strong><br>${cliente.nombre || '—'}</div>
+                        <div class="col-6 text-end"><strong>Teléfono</strong><br>${cliente.telefono || 'No registrado'}</div>
+                    </div>
+                    <div class="row mb-2">
+                        <div class="col-6"><strong>Fecha del pedido</strong><br>${fecha}</div>
+                        <div class="col-6 text-end"><strong>Dirección de entrega</strong><br>${pedido.direccion || 'No especificada'}</div>
+                    </div>
+                    <div class="mb-3"><strong>Indicaciones del cliente</strong><br>${pedido.indicaciones || 'Ninguna'}</div>
+                    <table class="table table-sm">
+                        <thead>
+                            <tr>
+                                <th>PRODUCTO</th>
+                                <th class="text-center">CANTIDAD</th>
+                                <th class="text-end">PRECIO UNIT.</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            ${pedido.items.map(item => `
+                                <tr>
+                                    <td>${item.nombre}</td>
+                                    <td class="text-center">${item.cant}</td>
+                                    <td class="text-end">${formatearMoneda(item.precio)}</td>
+                                </tr>
+                            `).join('')}
+                        </tbody>
+                    </table>
+                    <div class="text-end fw-bold fs-5">Total: ${formatearMoneda(pedido.total)}</div>
+                    <div class="text-end mt-1">Pago: ${pedido.pago || '—'}</div>
+                </div>
+            `;
+
+            let modal = document.getElementById('modalFactura');
+            if (!modal) {
+                modal = document.createElement('div');
+                modal.id = 'modalFactura';
+                modal.className = 'modal fade';
+                modal.innerHTML = `
+                    <div class="modal-dialog modal-lg">
+                        <div class="modal-content">
+                            <div class="modal-header">
+                                <h5 class="modal-title">Detalle del pedido</h5>
+                                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                            </div>
+                            <div class="modal-body" id="contenidoFactura"></div>
+                            <div class="modal-footer">
+                                <button class="btn btn-secondary" data-bs-dismiss="modal">Cerrar</button>
+                            </div>
+                        </div>
+                    </div>`;
+                document.body.appendChild(modal);
+            }
+            document.getElementById('contenidoFactura').innerHTML = html;
+            new bootstrap.Modal(modal).show();
+        }).catch(() => mostrarAviso('No se encontró el cliente', 'danger'));
+    }).catch(() => mostrarAviso('No se pudo cargar la factura', 'danger'));
+}
+
+
 cargarPanel();
