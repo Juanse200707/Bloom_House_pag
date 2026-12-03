@@ -244,10 +244,20 @@ async function cargarPanel() {
     // ---------- TABLA DE PEDIDOS ----------
     const tablaPedidos = buscarElemento('#tped');
     if (tablaPedidos) {
-        tablaPedidos.innerHTML = misPedidos.map(pedido => `
+        // Cargamos los usuarios para mostrar el nombre del cliente
+        const usuarios = await llamarApi('/usuarios').catch(() => []);
+        const nombreDe = id => (usuarios.find(u => u.id === id) || {}).nombre || 'Cliente';
+
+        tablaPedidos.innerHTML = misPedidos.map(pedido => {
+            const cliente = nombreDe(pedido.usuarioId);
+            const productos = pedido.items.map(item => `${item.nombre} x${item.cant}`).join(', ');
+            const direccion = pedido.direccion || 'No especificada';
+            return `
             <tr>
                 <td>#${pedido.id}</td>
-                <td>${pedido.items.map(item => item.nombre + ' x' + item.cant).join(', ')}</td>
+                <td>${cliente}</td>
+                <td>${productos}</td>
+                <td>${direccion}</td>
                 <td>${formatearMoneda(pedido.total)}</td>
                 <td>
                     <select class="form-select form-select-sm" onchange="actualizarEstadoPedido(${pedido.id}, this.value)">
@@ -257,10 +267,10 @@ async function cargarPanel() {
                     </select>
                 </td>
                 <td>
-                    <button class="btn btn-sm btn-outline-primary" onclick="mostrarFactura(${pedido.id})">Ver factura</button>
+                    <button class="btn btn-sm btn-outline-primary" onclick="mostrarFactura(${pedido.id})">Ver detalle</button>
                 </td>
-            </tr>
-        `).join('') || '<tr><td colspan="5">Sin pedidos</td></tr>';
+            </tr>`;
+        }).join('') || '<tr><td colspan="7">Sin pedidos</td></tr>';
     }
 
     // ---------- SECCIÓN SOLO PARA EL ADMINISTRADOR ----------
