@@ -864,4 +864,3 @@ function cambiarIdioma(codigo) {
   document.cookie = `googtrans=/es/${codigo}; path=/`;
   location.reload();
 }
-
