@@ -829,38 +829,33 @@ document.addEventListener('DOMContentLoaded', montarInterfazComun);
 const idiomaActual = () => document.cookie.includes('googtrans=/es/en') ? 'EN' : 'ES';
 
 // Carga el traductor de Google en la página.
+// Carga el traductor de Google de forma más confiable
 function cargarTraductor() {
-  // Si ya lo cargamos antes, no lo hacemos otra vez.
   if (document.getElementById('google_translate_element')) return;
 
-  // Creamos una cajita donde Google pondrá su traductor.
-  // La movemos fuera de la pantalla (left:-9999px) para que no se vea.
   const caja = document.createElement('div');
   caja.id = 'google_translate_element';
-  caja.style.cssText = 'position:absolute; left:-9999px;';
+  caja.style.cssText = 'position:absolute; left:-9999px; top:0;';
   document.body.append(caja);
 
-  // Google llamará a esta función cuando termine de cargar.
-  // Aquí le decimos: la página está en español y puede traducirse a español o inglés.
   window.iniciarTraductor = () => {
     new google.translate.TranslateElement({
       pageLanguage: 'es',
       includedLanguages: 'es,en',
-      autoDisplay: false
+      autoDisplay: false,
+      layout: google.translate.TranslateElement.InlineLayout.SIMPLE
     }, 'google_translate_element');
   };
 
-  // Descargamos el programa del traductor desde los servidores de Google.
   const script = document.createElement('script');
   script.src = 'https://translate.google.com/translate_a/element.js?cb=iniciarTraductor';
-  // Si falla (sin internet o bloqueado), se muestra un mensaje en la consola (F12).
-  script.onerror = () => console.error('No se pudo cargar Google Translate (bloqueado o sin internet)');
+  script.onerror = () => console.error('No se pudo cargar Google Translate');
   document.body.append(script);
 }
 
-// Cambia el idioma. La usan los botones "Español" e "English" del menú.
-// Guarda el idioma elegido en una cookie y recarga la página para aplicarlo.
+// Cambia el idioma y fuerza la traducción
 function cambiarIdioma(codigo) {
-  document.cookie = `googtrans=/es/${codigo}; path=/`;
+  document.cookie = 'googtrans=; expires=Thu, 01 Jan 1970 00:00:00 UTC; path=/;';
+  document.cookie = `googtrans=/es/${codigo}; path=/;`;
   location.reload();
 }
