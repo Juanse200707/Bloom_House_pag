@@ -239,7 +239,585 @@ async function llamarApi(ruta, opciones = {}) {
 // Atajo para buscar un elemento en la página por su selector CSS.
 // Ejemplo: buscarElemento('#nav') encuentra el elemento con id="nav".
 const buscarElemento = selector => document.querySelector(selector);
+const categoriasDisponibles = ['Ramos', 'Arreglos florales', 'Plantas', 'Detalles y regalos', 'Eventos y duelo'];
+const tiposDeFlores = ['Rosas', 'Girasoles', 'Tulipanes', 'Orquídeas', 'Claveles', 'Lirios', 'Gerberas', 'Margaritas', 'Hortensias', 'Mixtas', 'Suculenta', 'Anturio'];
+const localidades = ['Kennedy'];
 
+const formatearMoneda = cantidad => '$' + Number(cantidad).toLocaleString('es-CO');
+
+// Número de factura a partir del número de pedido (ej: BH-00011)
+const formatearNumeroFactura = id => 'BH-' + String(id).padStart(5, '0');
+
+// Nombres de los estados del pedido (lo que ve el usuario)
+const etiquetasEstado = {
+  'registrado': 'Pedido encargado',
+  'en proceso': 'Alistando pedido',
+  'listo': 'Listo para entregar',
+  'entregado': 'Entregado',
+  'cancelado': 'Cancelado'
+};
+const nombreEstado = estado => etiquetasEstado[estado] || estado;
+
+// Evita que un texto escrito por un usuario rompa el HTML
+const escaparHtml = texto => String(texto).replace(/[&<>"']/g, c =>
+  ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+
+const crearImagenPlaceholder = texto => 'data:image/svg+xml,' + encodeURIComponent(`
+  <svg xmlns="http://www.w3.org/2000/svg" width="400" height="300">
+    <rect width="100%" height="100%" fill="#dee2e6"/>
+    <text x="50%" y="50%" text-anchor="middle" fill="#6c757d" font-size="20">${texto || 'Imagen'}</text>
+  </svg>
+`);
+
+const obtenerTokenGuardado = () => localStorage.getItem('jwt');
+
+const codificarBase64Url = objeto => {
+  return btoa(unescape(encodeURIComponent(JSON.stringify(objeto))))
+    .replace(/=/g, '').replace(/\+/g, '-').replace(/\//g, '_');
+};
+
+const generarTokenAcceso = usuario => {
+  const cabecera = codificarBase64Url({ alg: 'HS256', typ: 'JWT' });
+  const cuerpo = codificarBase64Url({
+    sub: usuario.id,
+    nombre: usuario.nombre,
+    rol: usuario.rol,
+    empresaId: usuario.empresaId,
+    exp: Date.now() / 1000 + 3600
+  });
+  return cabecera + '.' + cuerpo + '.firma-simulada';
+};
+
+const leerSesionActual = () => {
+  try {
+    const token = obtenerTokenGuardado();
+    if (!token) return null;
+    const parte = token.split('.')[1].replace(/-/g, '+').replace(/_/g, '/');
+    const datos = JSON.parse(decodeURIComponent(escape(atob(parte))));
+    if (datos.exp < Date.now() / 1000) throw new Error();
+    return datos;
+  } catch {
+    localStorage.removeItem('jwt');
+    return null;
+  }
+};
+
+const hashearContrasena = async texto => {
+  const buffer = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(texto));
+  return [...new Uint8Array(buffer)].map(b => b.toString(16).padStart(2, '0')).join('');
+};
+
+const cerrarSesion = () => {
+  localStorage.removeItem('jwt');
+  location.href = 'index.html';
+};
+
+const mostrarAviso = (mensaje, tipo = 'success') => {
+  const aviso = document.createElement('div');
+  aviso.className = `alert alert-${tipo} position-fixed top-0 end-0 m-3 shadow`;
+  aviso.style.zIndex = 2000;
+  aviso.textContent = mensaje;
+  document.body.append(aviso);
+  setTimeout(() => aviso.remove(), 2500);
+};
+
+const textoEstrellas = lista => {
+  if (!lista.length) return 'Sin reseñas';
+  const promedio = lista.reduce((s, r) => s + r.estrellas, 0) / lista.length;
+  return `<i class="bi bi-star-fill estrella"></i> ${promedio.toFixed(1)} (${lista.length})`;
+};
+
+// Carrito
+const leerCarrito = () => JSON.parse(localStorage.getItem('carrito') || '[]');
+
+const guardarCarrito = carrito => {
+  localStorage.setItem('carrito', JSON.stringify(carrito));
+  refrescarCarrito();
+};
+
+function agregarProductoCarrito(producto, nombreEmpresa) {
+  // Las floristerías y el administrador no compran
+  const sesion = leerSesionActual();
+  if (sesion && sesion.rol !== 'cliente') {
+    mostrarAviso('Solo los clientes pueden hacer pedidos. Ingresa con una cuenta de cliente.', 'warning');
+    return;
+  }
+
+  const carrito = leerCarrito();
+  const existente = carrito.find(item => item.id === producto.id);
+  if (existente) {
+    if (existente.cantidad < producto.stock) existente.cantidad++;
+  } else {
+    carrito.push({
+      id: producto.id,
+      nombre: producto.nombre,
+      empresa: nombreEmpresa,
+      empresaId: producto.empresaId,
+      precio: producto.precio,
+      stock: producto.stock,
+      cantidad: 1,
+      imagen: producto.imagen || ''
+    });
+  }
+  guardarCarrito(carrito);
+  mostrarAviso('Producto agregado al carrito');
+}
+
+const modificarCantidad = (idProducto, cambio) => {
+  const carrito = leerCarrito();
+  const item = carrito.find(el => el.id === idProducto);
+  if (item) item.cantidad = Math.min(item.stock, item.cantidad + cambio);
+  guardarCarrito(carrito.filter(el => el.cantidad > 0));
+};
+
+const sacarDelCarrito = idProducto => {
+  guardarCarrito(leerCarrito().filter(el => el.id !== idProducto));
+};
+
+function refrescarCarrito() {
+  const carrito = leerCarrito();
+  const total = carrito.reduce((s, item) => s + item.cantidad * item.precio, 0);
+
+  const contador = buscarElemento('#contadorCarrito');
+  if (contador) contador.textContent = carrito.reduce((s, item) => s + item.cantidad, 0);
+
+  const contenedor = buscarElemento('#contenidoCarrito');
+  if (contenedor) {
+    contenedor.innerHTML = carrito.map(item => `
+      <div class="card mb-2">
+        <div class="card-body d-flex gap-2">
+          <img src="${item.imagen || crearImagenPlaceholder('')}" width="60" class="rounded" alt="">
+          <div class="flex-grow-1">
+            <div class="fw-semibold">${item.nombre}</div>
+            <small class="text-muted">${item.empresa}</small>
+            <div class="d-flex justify-content-between align-items-center mt-1">
+              <div class="btn-group btn-group-sm">
+                <button class="btn btn-outline-secondary" onclick="modificarCantidad(${item.id}, -1)">−</button>
+                <span class="btn disabled">${item.cantidad}</span>
+                <button class="btn btn-outline-secondary" onclick="modificarCantidad(${item.id}, 1)">+</button>
+              </div>
+              <b>${formatearMoneda(item.precio * item.cantidad)}</b>
+              <button class="btn btn-sm text-danger" onclick="sacarDelCarrito(${item.id})"><i class="bi bi-trash3"></i></button>
+            </div>
+          </div>
+        </div>
+      </div>
+    `).join('') || '<p class="text-muted">Tu carrito está vacío.</p>';
+  }
+
+  const sub = buscarElemento('#subtotalCarrito');
+  const tot = buscarElemento('#totalCarrito');
+  if (sub) sub.textContent = formatearMoneda(total);
+  if (tot) tot.textContent = formatearMoneda(total);
+}
+
+// ============================================================
+//  Pedido: confirmación, factura y pago contra entrega
+// ============================================================
+
+// Tiempo estimado de entrega en minutos (cámbialo aquí si quieres otro tiempo)
+const MINUTOS_ENTREGA = 60;
+
+const horaCorta = fecha => fecha.toLocaleTimeString('es-CO', { hour: '2-digit', minute: '2-digit' });
+
+// Paso 1: el cliente pulsa "Finalizar pedido" -> se abre la ventana de confirmación
+function enviarPedido() {
+  const sesion = leerSesionActual();
+  const carrito = leerCarrito();
+  if (!carrito.length) return;
+
+  // Las floristerías y el administrador NO pueden hacer pedidos
+  if (sesion && sesion.rol !== 'cliente') {
+    mostrarAviso('Solo los clientes pueden hacer pedidos. Ingresa con una cuenta de cliente.', 'warning');
+    return;
+  }
+
+  // Cierra el carrito lateral y, cuando termina de cerrarse, abre la ventana indicada
+  const panel = buscarElemento('#carritoLateral');
+  const cerrarCarritoYMostrar = idModal => {
+    const mostrar = () => bootstrap.Modal.getOrCreateInstance(buscarElemento(idModal)).show();
+    const off = bootstrap.Offcanvas.getInstance(panel);
+    if (off && panel.classList.contains('show')) {
+      panel.addEventListener('hidden.bs.offcanvas', mostrar, { once: true });
+      off.hide();
+    } else {
+      mostrar();
+    }
+  };
+
+  // Si no ha iniciado sesión, se le pide que acceda
+  if (!sesion) {
+    cerrarCarritoYMostrar('#modalCuenta');
+    return;
+  }
+
+  const total = carrito.reduce((s, item) => s + item.cantidad * item.precio, 0);
+  buscarElemento('#resumenConfirmacion').innerHTML = `
+    <p class="mb-2">Revisa tu pedido antes de confirmar:</p>
+    <ul class="list-group mb-3">
+      ${carrito.map(item => `
+        <li class="list-group-item d-flex justify-content-between">
+          <span>${item.cantidad} × ${escaparHtml(item.nombre)}</span>
+          <span>${formatearMoneda(item.precio * item.cantidad)}</span>
+        </li>`).join('')}
+    </ul>
+    <div class="d-flex justify-content-between"><span>Domicilio</span><span class="text-success">Gratis</span></div>
+    <div class="d-flex justify-content-between fw-bold fs-5 my-2"><span>Total</span><span>${formatearMoneda(total)}</span></div>
+
+    <hr>
+    <p class="fw-semibold mb-2">Datos de entrega</p>
+    <label class="form-label">Dirección de entrega *</label>
+    <input id="direccionEntrega" class="form-control mb-2" placeholder="Ej: Calle 38 Sur #78-20, Kennedy">
+    <label class="form-label">Teléfono de contacto *</label>
+    <input id="telefonoEntrega" type="tel" class="form-control mb-2" placeholder="Ej: 3001234567">
+    <label class="form-label">Indicaciones (opcional)</label>
+    <textarea id="notasEntrega" rows="2" class="form-control mb-3" placeholder="Ej: Torre 2, apartamento 301"></textarea>
+
+    <div class="d-flex gap-2 p-2 rounded-3 bg-light small">
+      <i class="bi bi-cash-coin text-warning fs-5"></i>
+      <span><b>Pago contra entrega:</b> pagas cuando recibas tu pedido.</span>
+    </div>`;
+
+  // Recuerda la última dirección y teléfono usados por este cliente
+  const guardados = JSON.parse(localStorage.getItem('datosEntrega_' + sesion.sub) || '{}');
+  buscarElemento('#direccionEntrega').value = guardados.direccion || '';
+  buscarElemento('#telefonoEntrega').value = guardados.telefono || '';
+
+  cerrarCarritoYMostrar('#modalConfirmar');
+}
+
+// Si el cliente NO confirma: se cierra la ventana y vuelve a abrirse el carrito
+function cancelarConfirmacion() {
+  const ventana = buscarElemento('#modalConfirmar');
+  ventana.addEventListener('hidden.bs.modal', () => {
+    bootstrap.Offcanvas.getOrCreateInstance(buscarElemento('#carritoLateral')).show();
+  }, { once: true });
+  bootstrap.Modal.getInstance(ventana).hide();
+}
+
+// Paso 2: el cliente confirma -> se guarda el pedido y se muestra la factura
+async function confirmarPedido() {
+  const sesion = leerSesionActual();
+  const carrito = leerCarrito();
+  if (!sesion || sesion.rol !== 'cliente' || !carrito.length) return;
+
+  // Datos de entrega obligatorios
+  const direccion = buscarElemento('#direccionEntrega').value.trim();
+  const telefono = buscarElemento('#telefonoEntrega').value.trim();
+  const notas = buscarElemento('#notasEntrega').value.trim();
+  if (!direccion || !telefono) {
+    mostrarAviso('Escribe la dirección y el teléfono de entrega', 'warning');
+    return;
+  }
+  localStorage.setItem('datosEntrega_' + sesion.sub, JSON.stringify({ direccion, telefono }));
+
+  const boton = buscarElemento('#botonConfirmar');
+  boton.disabled = true; // evita enviar el pedido dos veces
+
+  const total = carrito.reduce((s, item) => s + item.cantidad * item.precio, 0);
+  const ahora = new Date();
+  const entrega = new Date(ahora.getTime() + MINUTOS_ENTREGA * 60000);
+
+  // El pedido queda en estado "registrado" = "Pedido encargado" para las floristerías
+  const pedido = await llamarApi('/pedidos', {
+    method: 'POST',
+    body: {
+      usuarioId: sesion.sub,
+      clienteNombre: sesion.nombre,
+      telefono: telefono,
+      direccion: direccion,
+      notas: notas,
+      items: carrito.map(item => ({
+        productoId: item.id,
+        nombre: item.nombre,
+        empresaId: item.empresaId,
+        empresa: item.empresa,
+        cant: item.cantidad,
+        precio: item.precio
+      })),
+      total: total,
+      pago: 'Contra entrega',
+      estado: 'registrado',
+      fecha: ahora.toISOString(),
+      entregaEstimada: entrega.toISOString()
+    }
+  });
+
+  // Descuenta el stock de cada producto comprado
+  for (const item of carrito) {
+    const producto = await llamarApi('/productos/' + item.id);
+    await llamarApi('/productos/' + item.id, {
+      method: 'PATCH',
+      body: { stock: Math.max(0, producto.stock - item.cantidad) }
+    });
+  }
+
+  guardarCarrito([]);
+
+  // Arma la factura
+  buscarElemento('#contenidoFactura').innerHTML = `
+    <div class="d-flex justify-content-between mb-3">
+      <div><small class="text-muted d-block">Factura</small><b>${formatearNumeroFactura(pedido.id)}</b></div>
+      <div class="text-end"><small class="text-muted d-block">Fecha</small><b>${ahora.toLocaleDateString('es-CO')} · ${horaCorta(ahora)}</b></div>
+    </div>
+    <p class="mb-2"><small class="text-muted d-block">Cliente</small><b>${escaparHtml(sesion.nombre)}</b></p>
+    <p class="mb-3"><small class="text-muted d-block">Dirección de entrega</small><b>${escaparHtml(direccion)}</b><br><small>Tel. ${escaparHtml(telefono)}</small></p>
+    <table class="table table-sm align-middle">
+      <thead><tr><th>Producto</th><th class="text-center">Cant.</th><th class="text-end">Valor</th></tr></thead>
+      <tbody>
+        ${carrito.map(item => `
+          <tr>
+            <td>${escaparHtml(item.nombre)}<br><small class="text-muted">${formatearMoneda(item.precio)} c/u</small></td>
+            <td class="text-center">${item.cantidad}</td>
+            <td class="text-end">${formatearMoneda(item.precio * item.cantidad)}</td>
+          </tr>`).join('')}
+      </tbody>
+    </table>
+    <div class="d-flex justify-content-between"><span>Subtotal</span><span>${formatearMoneda(total)}</span></div>
+    <div class="d-flex justify-content-between"><span>Domicilio</span><span class="text-success">Gratis</span></div>
+    <div class="d-flex justify-content-between fw-bold fs-5 my-2"><span>Total a pagar</span><span>${formatearMoneda(total)}</span></div>
+    <div class="d-flex gap-2 p-2 mb-2 rounded-3 bg-light small">
+      <i class="bi bi-cash-coin text-warning fs-5"></i>
+      <span><b>Pago contra entrega:</b> pagarás ${formatearMoneda(total)} cuando recibas tu pedido.</span>
+    </div>
+    <div class="d-flex gap-2 p-2 rounded-3 bg-light small">
+      <i class="bi bi-clock text-warning fs-5"></i>
+      <span><b>Tiempo estimado de entrega:</b> aproximadamente ${MINUTOS_ENTREGA} minutos (hacia las ${horaCorta(entrega)}).</span>
+    </div>`;
+
+  // Cierra la confirmación y, al terminar, abre la factura
+  const confirmacion = buscarElemento('#modalConfirmar');
+  confirmacion.addEventListener('hidden.bs.modal', () => {
+    const factura = buscarElemento('#modalFactura');
+    factura.addEventListener('hidden.bs.modal', () => location.reload(), { once: true });
+    bootstrap.Modal.getOrCreateInstance(factura).show();
+  }, { once: true });
+  bootstrap.Modal.getInstance(confirmacion).hide();
+  boton.disabled = false;
+}
+
+// ============================================================
+//  Notificaciones (cambian según el rol)
+// ============================================================
+async function cargarNotificaciones(sesion) {
+  if (!sesion) return [];
+  const [pedidos, productos, usuarios] = await Promise.all([
+    llamarApi('/pedidos').catch(() => []),
+    llamarApi('/productos').catch(() => []),
+    llamarApi('/usuarios').catch(() => [])
+  ]);
+  const alertas = [];
+  const nombreCliente = p => p.clienteNombre || (usuarios.find(u => u.id === p.usuarioId) || {}).nombre || 'Un cliente';
+
+  if (sesion.rol === 'cliente') {
+    // El cliente ve en qué estado va cada uno de sus pedidos
+    pedidos.filter(p => p.usuarioId == sesion.sub)
+      .forEach(p => alertas.push(['Pedido #' + p.id, 'Estado: ' + nombreEstado(p.estado)]));
+  } else {
+    const esPropio = id => sesion.rol === 'admin' || id === sesion.empresaId;
+
+    // Pedidos nuevos "encargados" que la floristería debe alistar
+    pedidos.filter(p => p.estado === 'registrado' && p.items.some(i => esPropio(i.empresaId)))
+      .forEach(p => {
+        const propios = p.items.filter(i => esPropio(i.empresaId));
+        const unidades = propios.reduce((s, i) => s + i.cant, 0);
+        const valor = propios.reduce((s, i) => s + i.cant * i.precio, 0);
+        alertas.push([
+          sesion.rol === 'admin' ? 'Nuevo pedido recibido' : 'Pedido encargado',
+          `Pedido #${p.id} de ${nombreCliente(p)}: ${unidades} unidad(es) por alistar — ${formatearMoneda(valor)}`
+        ]);
+      });
+
+    productos.filter(p => esPropio(p.empresaId) && p.stock <= 5)
+      .forEach(p => alertas.push(['Alerta de stock mínimo', `${p.nombre}: ${p.stock} unidades.`]));
+  }
+  return alertas.reverse();
+}
+
+async function montarInterfazComun() {
+  const sesion = leerSesionActual();
+  const notificaciones = await cargarNotificaciones(sesion).catch(() => []);
+  const activa = archivo => location.pathname.endsWith(archivo) ? 'active' : '';
+
+  const enlace = (href, texto) =>
+    `<li class="nav-item"><a class="nav-link ${activa(href)}" href="${href}">${texto}</a></li>`;
+
+  const nav = buscarElemento('#nav');
+  if (nav) {
+    nav.innerHTML = `
+      <nav class="navbar navbar-expand-lg bg-body-tertiary border-bottom sticky-top">
+        <div class="container">
+          <a class="navbar-brand d-flex align-items-center gap-2" href="index.html"><img src="imagenes/logo.png" alt="" class="logo-marca" onerror="this.style.display='none'"> Bloom House</a>
+          <button class="navbar-toggler" data-bs-toggle="collapse" data-bs-target="#menuNav">
+            <span class="navbar-toggler-icon"></span>
+          </button>
+          <div class="collapse navbar-collapse" id="menuNav">
+            <ul class="navbar-nav mx-auto">
+              ${enlace('index.html', 'Marketplace')}
+              ${enlace('floristerias.html', 'Floristerías')}
+              ${enlace('nosotros.html', 'Nosotros')}
+            </ul>
+            <div class="d-flex align-items-center gap-2">
+              <a class="btn btn-sm" href="index.html#buscar"><i class="bi bi-search"></i></a>
+              <div class="dropdown">
+                <button class="btn btn-sm dropdown-toggle" data-bs-toggle="dropdown"><i class="bi bi-globe2"></i> ES</button>
+                <ul class="dropdown-menu">
+                  <li><a class="dropdown-item" href="#">Español</a></li>
+                  <li><a class="dropdown-item" href="#">English</a></li>
+                </ul>
+              </div>
+              <div class="dropdown">
+                <button class="btn btn-sm position-relative" data-bs-toggle="dropdown">
+                 <i class="bi bi-bell"></i> ${notificaciones.length ? `<span class="badge rounded-pill bg-danger position-absolute top-0 start-100 translate-middle">${notificaciones.length}</span>` : ''}
+                </button>
+                <div class="dropdown-menu dropdown-menu-end p-0" style="min-width:300px">
+                  <div class="p-2 fw-semibold border-bottom">Notificaciones <span class="badge bg-primary">${notificaciones.length}</span></div>
+                  ${notificaciones.slice(0, 5).map(n => `
+                    <div class="p-2 border-bottom">
+                      <div class="fw-semibold small">${n[0]}</div>
+                      <div class="small text-muted">${n[1]}</div>
+                    </div>
+                  `).join('') || '<div class="p-2 small">Sin notificaciones</div>'}
+                  <a class="d-block text-center small p-2" href="${sesion && sesion.rol !== 'cliente' ? 'panel.html' : '#'}">Ver todas</a>
+                </div>
+              </div>
+              ${sesion && sesion.rol !== 'cliente' ? '' : `
+              <button class="btn btn-sm position-relative" data-bs-toggle="offcanvas" data-bs-target="#carritoLateral">
+               <i class="bi bi-cart3"></i> <span id="contadorCarrito" class="badge rounded-pill bg-warning text-dark position-absolute top-0 start-100 translate-middle">0</span>
+              </button>
+              `}
+              ${sesion ? `
+                <div class="dropdown">
+                  <button class="btn btn-primary btn-sm rounded-pill dropdown-toggle" data-bs-toggle="dropdown">${sesion.nombre}</button>
+                  <ul class="dropdown-menu dropdown-menu-end">
+                    ${sesion.rol !== 'cliente' ? '<li><a class="dropdown-item" href="panel.html">Mi panel</a></li>' : ''}
+                    <li><button class="dropdown-item" onclick="cerrarSesion()">Cerrar sesión</button></li>
+                  </ul>
+                </div>
+              ` : `
+                <button class="btn btn-primary btn-sm rounded-pill" data-bs-toggle="modal" data-bs-target="#modalCuenta">Mi Cuenta</button>
+              `}
+            </div>
+          </div>
+        </div>
+      </nav>
+    `;
+  }
+
+  const pie = buscarElemento('#pie');
+  if (pie) {
+    pie.innerHTML = `
+      <footer class="bg-dark text-white-50 mt-5 py-4">
+        <div class="container">
+          <div class="row g-3">
+            <div class="col-md-3">
+             <h5 class="text-white d-flex align-items-center gap-2"><img src="imagenes/logo.png" alt="" class="logo-marca" onerror="this.style.display='none'"> Bloom House</h5>
+              <small>Marketplace y red de distribución floral colombiana.</small>
+            </div>
+            <div class="col-6 col-md-3">
+              <h6 class="text-warning">Plataforma</h6>
+              <ul class="list-unstyled small">
+                <li><a class="link-light" href="index.html">Marketplace</a></li>
+                <li><a class="link-light" href="floristerias.html">Floristerías aliadas</a></li>
+                <li><a class="link-light" href="panel.html">Panel de gestión</a></li>
+                <li><a class="link-light" href="nosotros.html">Nosotros</a></li>
+              </ul>
+            </div>
+            <div class="col-6 col-md-3">
+              <h6 class="text-warning">Institucional</h6>
+              <ul class="list-unstyled small">
+                <li><a class="link-light" href="terminos.html">Términos y Condiciones</a></li>
+                <li>Política de privacidad</li>
+                <li>Política de devoluciones</li>
+                <li>Preguntas frecuentes</li>
+              </ul>
+            </div>
+            <div class="col-md-3">
+              <h6 class="text-warning">Contacto</h6>
+              <ul class="list-unstyled small">
+                <li>+57 300 123 4567</li>
+                <li>hola@bloomhouse.co</li>
+                <li>Lun-Vie 8:00–18:00 COT</li>
+              </ul>
+            </div>
+          </div>
+          <hr>
+          <small>© 2026 Bloom House S.A.S. · Bogotá, Colombia</small>
+        </div>
+      </footer>
+    `;
+  }
+
+  document.body.insertAdjacentHTML('beforeend', `
+    <div class="modal fade" id="modalCuenta">
+      <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content">
+          <div class="modal-header">
+            <h5 class="modal-title">Acceder a Bloom House</h5>
+            <button class="btn-close" data-bs-dismiss="modal"></button>
+          </div>
+          <div class="modal-body">
+            <p class="text-muted">Selecciona tu tipo de cuenta para continuar</p>
+            <div class="list-group">
+              <a class="list-group-item list-group-item-action" href="autenticacion.html?tipo=cliente"><b>Cliente</b><br><small>Compra flores y realiza pedidos a domicilio</small></a>
+              <a class="list-group-item list-group-item-action" href="autenticacion.html?tipo=empresa"><b>Floristería Aliada</b><br><small>Gestiona tu tienda y catálogo de productos</small></a>
+              <a class="list-group-item list-group-item-action" href="autenticacion.html?tipo=admin"><b>Administrador</b><br><small>Acceso completo al sistema de gestión</small></a>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+    <div class="offcanvas offcanvas-end" id="carritoLateral">
+      <div class="offcanvas-header">
+        <h5>Mi Carrito</h5>
+        <button class="btn-close" data-bs-dismiss="offcanvas"></button>
+      </div>
+      <div class="offcanvas-body" id="contenidoCarrito"></div>
+      <div class="p-3 border-top">
+        <div class="d-flex justify-content-between"><span>Subtotal</span><span id="subtotalCarrito"></span></div>
+        <div class="d-flex justify-content-between"><span>Domicilio</span><span class="text-success">Gratis</span></div>
+        <div class="d-flex justify-content-between fw-bold my-2"><span>Total</span><span id="totalCarrito"></span></div>
+        <div class="d-flex gap-2 p-2 mb-2 rounded-3 bg-white small">
+          <i class="bi bi-cash-coin text-warning fs-5"></i>
+          <span><b>Pago contra entrega:</b> pagas cuando recibas tu pedido.</span>
+        </div>
+        <button class="btn btn-primary w-100" onclick="enviarPedido()">Finalizar pedido</button>
+      </div>
+    </div>
+    <div class="modal fade" id="modalConfirmar" tabindex="-1">
+      <div class="modal-dialog modal-dialog-centered modal-dialog-scrollable">
+        <div class="modal-content">
+          <div class="modal-header">
+            <h5 class="modal-title">Confirmar pedido</h5>
+            <button class="btn-close" data-bs-dismiss="modal"></button>
+          </div>
+          <div class="modal-body" id="resumenConfirmacion"></div>
+          <div class="modal-footer">
+            <button class="btn btn-outline-secondary" onclick="cancelarConfirmacion()">No, volver al carrito</button>
+            <button class="btn btn-primary" id="botonConfirmar" onclick="confirmarPedido()">Sí, confirmar pedido</button>
+          </div>
+        </div>
+      </div>
+    </div>
+    <div class="modal fade" id="modalFactura" tabindex="-1" data-bs-backdrop="static" data-bs-keyboard="false">
+      <div class="modal-dialog modal-dialog-centered modal-dialog-scrollable">
+        <div class="modal-content">
+          <div class="modal-header">
+            <h5 class="modal-title"><i class="bi bi-check-circle-fill text-success"></i> ¡Pedido confirmado!</h5>
+          </div>
+          <div class="modal-body" id="contenidoFactura"></div>
+          <div class="modal-footer">
+            <button class="btn btn-primary w-100" data-bs-dismiss="modal">Entendido</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  `);
+
+  refrescarCarrito();
+}
+
+document.addEventListener('DOMContentLoaded', montarInterfazComun);
 
 // ------------------------------------------------------------
 //  TRADUCTOR AUTOMÁTICO DE GOOGLE
