@@ -92,16 +92,16 @@ const datosIniciales = {
   //   (cant = cantidad comprada).
   // estado puede ser: registrado, en proceso, listo, entregado o cancelado.
   pedidos: [
-    { id: 1, usuarioId: 5, items: [{ productoId: 1, nombre: "Ramo de 12 rosas rojas", empresaId: 1, cant: 1, precio: 85000 }, { productoId: 2, nombre: "Ramo de girasoles", empresaId: 1, cant: 1, precio: 60000 }], total: 145000, pago: "Pse", estado: "entregado", fecha: "2026-10-05T10:15:00" },
-    { id: 2, usuarioId: 6, items: [{ productoId: 7, nombre: "Caja de rosas y margaritas", empresaId: 2, cant: 1, precio: 88000 }], total: 88000, pago: "TarjetaCredito", estado: "entregado", fecha: "2026-10-09T15:40:00" },
-    { id: 3, usuarioId: 7, items: [{ productoId: 11, nombre: "Ramo de margaritas", empresaId: 3, cant: 2, precio: 45000 }, { productoId: 6, nombre: "Bouquet de lirios blancos", empresaId: 2, cant: 1, precio: 78000 }], total: 168000, pago: "TarjetaDebito", estado: "entregado", fecha: "2026-10-14T09:20:00" },
-    { id: 4, usuarioId: 8, items: [{ productoId: 4, nombre: "Orquidea phalaenopsis", empresaId: 1, cant: 1, precio: 120000 }], total: 120000, pago: "BilleterasBancarias", estado: "entregado", fecha: "2026-10-20T11:05:00" },
-    { id: 5, usuarioId: 9, items: [{ productoId: 9, nombre: "Arreglo de gerberas", empresaId: 2, cant: 2, precio: 70000 }], total: 140000, pago: "Pse", estado: "entregado", fecha: "2026-10-27T16:30:00" },
-    { id: 6, usuarioId: 10, items: [{ productoId: 12, nombre: "Hortensias azules en canasta", empresaId: 3, cant: 1, precio: 98000 }, { productoId: 8, nombre: "Suculenta decorativa", empresaId: 2, cant: 1, precio: 25000 }], total: 123000, pago: "TarjetaCredito", estado: "listo", fecha: "2026-11-03T13:10:00" },
-    { id: 7, usuarioId: 11, items: [{ productoId: 10, nombre: "Centro de mesa para eventos", empresaId: 2, cant: 1, precio: 110000 }], total: 110000, pago: "PagoEfectivo", estado: "en proceso", fecha: "2026-11-08T08:45:00" },
-    { id: 8, usuarioId: 12, items: [{ productoId: 13, nombre: "Ramo mixto primaveral", empresaId: 3, cant: 2, precio: 65000 }], total: 130000, pago: "Pse", estado: "registrado", fecha: "2026-11-12T17:25:00" },
-    { id: 9, usuarioId: 5, items: [{ productoId: 3, nombre: "Caja de tulipanes", empresaId: 1, cant: 1, precio: 95000 }], total: 95000, pago: "TarjetaCredito", estado: "cancelado", fecha: "2026-11-14T10:00:00" },
-    { id: 10, usuarioId: 6, items: [{ productoId: 15, nombre: "Arreglo navideno", empresaId: 3, cant: 1, precio: 105000 }, { productoId: 11, nombre: "Ramo de margaritas", empresaId: 3, cant: 1, precio: 45000 }], total: 150000, pago: "TarjetaDebito", estado: "registrado", fecha: "2026-11-16T12:30:00" }
+    { id: 1, usuarioId: 5, items: [{ productoId: 1, nombre: "Ramo de 12 rosas rojas", empresaId: 1, cant: 1, precio: 85000 }, { productoId: 2, nombre: "Ramo de girasoles", empresaId: 1, cant: 1, precio: 60000 }], total: 145000, pago: "Contra entrega", estado: "entregado", fecha: "2026-10-05T10:15:00" },
+    { id: 2, usuarioId: 6, items: [{ productoId: 7, nombre: "Caja de rosas y margaritas", empresaId: 2, cant: 1, precio: 88000 }], total: 88000, pago: "Contra entrega", estado: "entregado", fecha: "2026-10-09T15:40:00" },
+    { id: 3, usuarioId: 7, items: [{ productoId: 11, nombre: "Ramo de margaritas", empresaId: 3, cant: 2, precio: 45000 }, { productoId: 6, nombre: "Bouquet de lirios blancos", empresaId: 2, cant: 1, precio: 78000 }], total: 168000, pago: "Contra entrega", estado: "entregado", fecha: "2026-10-14T09:20:00" },
+    { id: 4, usuarioId: 8, items: [{ productoId: 4, nombre: "Orquidea phalaenopsis", empresaId: 1, cant: 1, precio: 120000 }], total: 120000, pago: "Contra entrega", estado: "entregado", fecha: "2026-10-20T11:05:00" },
+    { id: 5, usuarioId: 9, items: [{ productoId: 9, nombre: "Arreglo de gerberas", empresaId: 2, cant: 2, precio: 70000 }], total: 140000, pago: "Contra entrega", estado: "entregado", fecha: "2026-10-27T16:30:00" },
+    { id: 6, usuarioId: 10, items: [{ productoId: 12, nombre: "Hortensias azules en canasta", empresaId: 3, cant: 1, precio: 98000 }, { productoId: 8, nombre: "Suculenta decorativa", empresaId: 2, cant: 1, precio: 25000 }], total: 123000, pago: "Contra entrega", estado: "listo", fecha: "2026-11-03T13:10:00" },
+    { id: 7, usuarioId: 11, items: [{ productoId: 10, nombre: "Centro de mesa para eventos", empresaId: 2, cant: 1, precio: 110000 }], total: 110000, pago: "Contra entrega", estado: "en proceso", fecha: "2026-11-08T08:45:00" },
+    { id: 8, usuarioId: 12, items: [{ productoId: 13, nombre: "Ramo mixto primaveral", empresaId: 3, cant: 2, precio: 65000 }], total: 130000, pago: "Contra entrega", estado: "registrado", fecha: "2026-11-12T17:25:00" },
+    { id: 9, usuarioId: 5, items: [{ productoId: 3, nombre: "Caja de tulipanes", empresaId: 1, cant: 1, precio: 95000 }], total: 95000, pago: "Contra entrega", estado: "cancelado", fecha: "2026-11-14T10:00:00" },
+    { id: 10, usuarioId: 6, items: [{ productoId: 15, nombre: "Arreglo navideno", empresaId: 3, cant: 1, precio: 105000 }, { productoId: 11, nombre: "Ramo de margaritas", empresaId: 3, cant: 1, precio: 45000 }], total: 150000, pago: "Contra entrega", estado: "registrado", fecha: "2026-11-16T12:30:00" }
   ],
 
   // ---- MENSAJES: empieza vacío, se llena cuando alguien escribe ----
@@ -660,10 +660,12 @@ async function montarInterfazComun() {
             <div class="d-flex align-items-center gap-2">
               <a class="btn btn-sm" href="index.html#buscar"><i class="bi bi-search"></i></a>
               <div class="dropdown">
-                <button class="btn btn-sm dropdown-toggle" data-bs-toggle="dropdown"><i class="bi bi-globe2"></i> ES</button>
+                <button class="btn btn-sm dropdown-toggle" data-bs-toggle="dropdown">
+                  <i class="bi bi-globe2"></i> <span id="idiomaActual">${localStorage.getItem('idioma') === 'en' ? 'EN' : 'ES'}</span>
+                </button>
                 <ul class="dropdown-menu">
-                  <li><a class="dropdown-item" href="#">Español</a></li>
-                  <li><a class="dropdown-item" href="#">English</a></li>
+                  <li><button class="dropdown-item" onclick="cambiarIdioma('es')">Español</button></li>
+                  <li><button class="dropdown-item" onclick="cambiarIdioma('en')">English</button></li>
                 </ul>
               </div>
               <div class="dropdown">
@@ -830,32 +832,66 @@ const idiomaActual = () => document.cookie.includes('googtrans=/es/en') ? 'EN' :
 
 // Carga el traductor de Google en la página.
 // Carga el traductor de Google de forma más confiable
-function cargarTraductor() {
-  if (document.getElementById('google_translate_element')) return;
+// ============================================================
+//  IDIOMA CON localStorage (sin Google Translate)
+// ============================================================
+const textos = {
+  es: {
+    marketplace: 'Marketplace',
+    floristerias: 'Floristerías',
+    nosotros: 'Nosotros',
+    miCuenta: 'Mi Cuenta',
+    cerrarSesion: 'Cerrar sesión',
+    carrito: 'Mi Carrito',
+    finalizar: 'Finalizar pedido',
+    buscar: 'Buscar flores, floristerías...',
+    pedidos: 'Pedidos',
+    verDetalle: 'Ver detalle',
+    contraEntrega: 'Contra entrega'
+  },
+  en: {
+    marketplace: 'Marketplace',
+    floristerias: 'Florists',
+    nosotros: 'About us',
+    miCuenta: 'My Account',
+    cerrarSesion: 'Log out',
+    carrito: 'My Cart',
+    finalizar: 'Place order',
+    buscar: 'Search flowers, florists...',
+    pedidos: 'Orders',
+    verDetalle: 'View details',
+    contraEntrega: 'Cash on delivery'
+  }
+};
 
-  const caja = document.createElement('div');
-  caja.id = 'google_translate_element';
-  caja.style.cssText = 'position:absolute; left:-9999px; top:0;';
-  document.body.append(caja);
-
-  window.iniciarTraductor = () => {
-    new google.translate.TranslateElement({
-      pageLanguage: 'es',
-      includedLanguages: 'es,en',
-      autoDisplay: false,
-      layout: google.translate.TranslateElement.InlineLayout.SIMPLE
-    }, 'google_translate_element');
-  };
-
-  const script = document.createElement('script');
-  script.src = 'https://translate.google.com/translate_a/element.js?cb=iniciarTraductor';
-  script.onerror = () => console.error('No se pudo cargar Google Translate');
-  document.body.append(script);
+function obtenerIdioma() {
+  return localStorage.getItem('idioma') || 'es';
 }
 
-// Cambia el idioma y fuerza la traducción
 function cambiarIdioma(codigo) {
-  document.cookie = 'googtrans=; expires=Thu, 01 Jan 1970 00:00:00 UTC; path=/;';
-  document.cookie = `googtrans=/es/${codigo}; path=/;`;
+  localStorage.setItem('idioma', codigo);
   location.reload();
 }
+
+function t(clave) {
+  const idioma = obtenerIdioma();
+  return (textos[idioma] && textos[idioma][clave]) || textos.es[clave] || clave;
+}
+
+function aplicarTraduccion() {
+  const idioma = obtenerIdioma();
+  // Actualiza el texto del botón de idioma
+  const span = document.getElementById('idiomaActual');
+  if (span) span.textContent = idioma === 'en' ? 'EN' : 'ES';
+
+  // Ejemplo: traducir algunos elementos comunes si existen
+  document.querySelectorAll('[data-i18n]').forEach(el => {
+    const clave = el.getAttribute('data-i18n');
+    if (textos[idioma] && textos[idioma][clave]) {
+      el.textContent = textos[idioma][clave];
+    }
+  });
+}
+
+// Llamar al cargar
+document.addEventListener('DOMContentLoaded', aplicarTraduccion);
