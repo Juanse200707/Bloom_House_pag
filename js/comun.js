@@ -692,7 +692,7 @@ async function montarInterfazComun() {
                 <div class="dropdown">
                   <button class="btn btn-primary btn-sm rounded-pill dropdown-toggle" data-bs-toggle="dropdown">${sesion.nombre}</button>
                   <ul class="dropdown-menu dropdown-menu-end">
-                    ${sesion.rol !== 'cliente' ? '<li><a class="dropdown-item" href="panel.html">Mi panel</a></li>' : ''}
+                    ${sesion.rol !== 'cliente' ? '<li><a class="dropdown-item" href="panel.html">Mi panel</a></li>' : '<li><button class="dropdown-item" onclick="mostrarMisPedidos()">Mis pedidos</button></li>'}
                     <li><button class="dropdown-item" onclick="cerrarSesion()">${t('cerrarSesion')}</button></li>
                   </ul>
                 </div>
@@ -728,9 +728,9 @@ async function montarInterfazComun() {
             <div class="col-6 col-md-3">
               <h6 class="text-warning">${t("institucional")}</h6>
               <ul class="list-unstyled small">
-                <li><a class="link-light" href="terminos.html">${t("terminos")}</a></li>
-                <li>Política de privacidad</li>
-                <li>Política de devoluciones</li>
+                <li><a class="link-light" href="terminos.html">Términos y condiciones</a></li>
+                <li><a class="link-light" href="terminos.html">Política de datos personales</a></li>
+                <li><a class="link-light" href="terminos.html">Cancelación y devoluciones</a></li>
                 <li>Preguntas frecuentes</li>
               </ul>
             </div>
@@ -926,3 +926,81 @@ function aplicarTraduccion() {
 
 // Llamar al cargar
 document.addEventListener('DOMContentLoaded', aplicarTraduccion);
+
+
+// ============================================================
+//  MIS PEDIDOS (cliente)
+// ============================================================
+async function mostrarMisPedidos() {
+  const sesion = leerSesionActual();
+  if (!sesion || sesion.rol !== 'cliente') return;
+
+  const pedidos = await llamarApi('/pedidos?usuarioId=' + sesion.sub).catch(() => []);
+  const estadosCancelables = ['registrado', 'en proceso'];
+
+  const filas = pedidos.map(p => {
+    const puedeCancelar = estadosCancelables.includes(p.estado);
+    return `
+      <tr>
+        <td>#${p.id}</td>
+        <td>${new Date(p.fecha).toLocaleDateString('es-CO')}</td>
+        <td>${formatearMoneda(p.total)}</td>
+        <td>${p.estado}</td>
+        <td>
+          ${puedeCancelar ? `<button class="btn btn-sm btn-outline-danger" onclick="cancelarPedidoCliente(${p.id})">Cancelar</button>` : '—'}
+        </td>
+      </tr>`;
+  }).join('') || '<tr><td colspan="5">No tienes pedidos</td></tr>';
+
+  const html = `
+    <div class="modal fade" id="modalMisPedidos" tabindex="-1">
+      <div class="modal-dialog modal-lg">
+        <div class="modal-content">
+          <div class="modal-header">
+            <h5 class="modal-title">Mis pedidos</h5>
+            <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+          </div>
+          <div class="modal-body">
+            <table class="table table-sm">
+              <thead><tr><th>#</th><th>Fecha</th><th>Total</th><th>Estado</th><th></th></tr></thead>
+              <tbody>${filas}</tbody>
+            </table>
+            <p class="small text-muted">Puedes cancelar un pedido mientras esté en estado "registrado" o "en proceso". Los productos florales son perecederos (Ley 1480 de 2011, art. 47).</p>
+          </div>
+        </div>
+      </div>
+    </div>`;
+
+  // Remove previous if exists
+  const anterior = document.getElementById('modalMisPedidos');
+  if (anterior) anterior.remove();
+  document.body.insertAdjacentHTML('beforeend', html);
+  const modal = new bootstrap.Modal(document.getElementById('modalMisPedidos'));
+  modal.show();
+}
+
+async function cancelarPedidoCliente(idPedido) {
+  if (!confirm('¿Cancelar este pedido? El stock se liberará.')) return;
+  const pedido = await llamarApi('/pedidos/' + idPedido);
+  if (!['registrado', 'en proceso'].includes(pedido.estado)) {
+    mostrarAviso('Este pedido ya no puede cancelarse', 'warning');
+    return;
+  }
+  // Restore stock
+  for (const item of pedido.items) {
+    const prod = await llamarApi('/productos/' + item.productoId);
+    await llamarApi('/productos/' + item.productoId, {
+      method: 'PATCH',
+      body: { stock: prod.stock + item.cant }
+    });
+  }
+  await llamarApi('/pedidos/' + idPedido, {
+    method: 'PATCH',
+    body: { estado: 'cancelado' }
+  });
+  mostrarAviso('Pedido cancelado');
+  // Refresh modal
+  const modalEl = document.getElementById('modalMisPedidos');
+  if (modalEl) bootstrap.Modal.getInstance(modalEl)?.hide();
+  setTimeout(mostrarMisPedidos, 300);
+}
