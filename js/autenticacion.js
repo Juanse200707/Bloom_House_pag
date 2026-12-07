@@ -149,9 +149,13 @@ if (formularioRegistro) {
             return;
         }
 
-        // ---------- REVISIÓN 2: contraseña de al menos 8 caracteres ----------
+        // ---------- REVISIÓN 2: contraseña de al menos 8 caracteres y confirmación ----------
         if (formulario.password.value.length < 8) {
             mostrarAviso('La contraseña debe tener mínimo 8 caracteres', 'danger');
+            return;
+        }
+        if (formulario.password.value !== formulario.passwordConfirm.value) {
+            mostrarAviso('Las contraseñas no coinciden', 'danger');
             return;
         }
 
@@ -165,10 +169,13 @@ if (formularioRegistro) {
         // ---------- CREAR LOS DATOS DEL USUARIO ----------
         // Guardamos la contraseña ya "revuelta" (hash), nunca la normal.
         const nuevoUsuario = {
-            nombre: formulario.nombre.value,
-            email: formulario.email.value,
+            nombre: formulario.nombre.value.trim(),
+            email: formulario.email.value.trim().toLowerCase(),
             password: await hashearContrasena(formulario.password.value),
-            rol: tipoCuenta   // cliente o empresa
+            rol: tipoCuenta,   // cliente o empresa
+            fechaRegistro: new Date().toISOString(),
+            activo: true,
+            aceptoTerminos: true
         };
 
         // ---------- SI ES UNA FLORISTERÍA: crear también su empresa ----------
