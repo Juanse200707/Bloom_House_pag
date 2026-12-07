@@ -261,7 +261,7 @@ async function cargarPanel() {
                 <td>${formatearMoneda(pedido.total)}</td>
                 <td>
                     <select class="form-select form-select-sm" onchange="actualizarEstadoPedido(${pedido.id}, this.value)">
-                        ${['registrado', 'en proceso', 'listo', 'entregado'].map(estado => `
+                        ${['registrado', 'en proceso', 'listo', 'entregado', 'cancelado'].map(estado => `
                             <option ${estado === pedido.estado ? 'selected' : ''}>${estado}</option>
                         `).join('')}
                     </select>
