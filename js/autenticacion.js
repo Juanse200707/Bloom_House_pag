@@ -93,27 +93,32 @@ if (formularioLogin) {
         const correo = buscarElemento('#le').value;       // campo del correo
         const contrasena = buscarElemento('#lp').value;   // campo de la contraseña
 
-        // Convertimos la contraseña en su versión "revuelta" (hash SHA-256),
-        // porque en la base de datos nunca se guarda la contraseña normal.
-        const hashContrasena = await hashearContrasena(contrasena);
-
-        // Buscamos usuarios que tengan ese correo Y esa contraseña revuelta.
-        // encodeURIComponent protege los caracteres especiales del correo (como @ o +).
-        const usuariosEncontrados = await llamarApi(
-            `/usuarios?email=${encodeURIComponent(correo)}&password=${hashContrasena}`
+        
+        // Buscamos al usuario SOLO por correo. La contraseña no se manda en la búsqueda: se compara aparte con verificarContrasena (Argon2id).
+        const candidatos = await llamarApi(
+            `/usuarios?email=${encodeURIComponent(correo.trim().toLowerCase())}`
         );
+        const usuario = candidatos[0];
 
-        // Falla si:
-        //  - no se encontró ningún usuario (correo o contraseña incorrectos), o
-        //  - el usuario existe pero es de otro tipo (por ejemplo, un cliente
-        //    intentando entrar por la puerta de administrador).
-        if (!usuariosEncontrados.length || usuariosEncontrados[0].rol !== tipoCuenta) {
+        // Falla si el correo no existe, la contraseña no coincide, o el usuario
+        // es de otro tipo. El mensaje es el mismo en todos los casos.
+        const claveCorrecta = usuario && await verificarContrasena(contrasena, usuario.password);
+        if (!claveCorrecta || usuario.rol !== tipoCuenta) {
             mostrarAviso('Credenciales inválidas para este tipo de cuenta', 'danger');
             return;  // detenemos aquí
         }
 
+        // Migración automática: si la cuenta aún tenía el hash SHA-256 antiguo,
+        // ahora que sabemos la contraseña correcta la guardamos con Argon2id.
+        if (esHashLegado(usuario.password)) {
+            usuario.password = await hashearContrasena(contrasena);
+            await llamarApi('/usuarios/' + usuario.id, {
+                method: 'PATCH',
+                body: { password: usuario.password }
+            });
+        }
         // Todo bien: creamos el token (la "manilla de entrada") y lo guardamos.
-        localStorage.setItem('jwt', generarTokenAcceso(usuariosEncontrados[0]));
+        localStorage.setItem('jwt', generarTokenAcceso(usuario));
 
         // Mandamos a la persona a su página:
         // - clientes -> tienda (index.html)
