@@ -27,7 +27,7 @@ const datosIniciales = {
   // ---- USUARIOS: las personas que pueden entrar a la página ----
   // rol puede ser: "admin" (administrador), "empresa" (floristería) o "cliente".
   // password NO es la contraseña real: es una versión "revuelta"
-  // (hash SHA-256) para que no se vea la clave original.
+  // Estas cuentas de ejemplo traen SHA-256 antiguo; al iniciar sesión se convierten automáticamente a Argon2id.
   // empresaId: indica a qué floristería pertenece un usuario "empresa".
   usuarios: [
     { id: 1, nombre: "Laura Ramirez", email: "laura.ramirez@bloomhouse.com", password: "4d8fcd038af46e9c783a8b3f39a8ee1c40ce91e107066420506a0c0408af8823", rol: "admin" },
@@ -302,9 +302,44 @@ const leerSesionActual = () => {
   }
 };
 
+// ------------------------------------------------------------
+//  CONTRASEÑAS CON ARGON2id
+// ------------------------------------------------------------
+//  Usa la librería hash-wasm (global "hashwasm"), que debe cargarse
+//  en el HTML ANTES de este archivo (ver autenticacion.html).
+//  Formato guardado (PHC): $argon2id$v=19$m=19456,t=2,p=1$<sal>$<hash>
+// ------------------------------------------------------------
 const hashearContrasena = async texto => {
+  return hashwasm.argon2id({
+    password: texto,
+    salt: crypto.getRandomValues(new Uint8Array(16)),
+    parallelism: 1,
+    iterations: 2,
+    memorySize: 19456,   // en KiB (≈ 19 MiB)
+    hashLength: 32,
+    outputType: 'encoded'
+  });
+};
+
+// Hash SHA-256 antiguo. Ya NO se usa para guardar contraseñas nuevas;
+// solo sirve para reconocer cuentas creadas antes de Argon2.
+const hashSha256Legado = async texto => {
   const buffer = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(texto));
   return [...new Uint8Array(buffer)].map(b => b.toString(16).padStart(2, '0')).join('');
+};
+
+const esHashLegado = almacenado => /^[0-9a-f]{64}$/i.test(almacenado || '');
+
+// Comprueba si la contraseña escrita corresponde a la guardada.
+// Acepta Argon2id (lo normal) y SHA-256 (cuentas antiguas).
+const verificarContrasena = async (texto, almacenado) => {
+  if (!almacenado) return false;
+  if (esHashLegado(almacenado)) return (await hashSha256Legado(texto)) === almacenado.toLowerCase();
+  try {
+    return await hashwasm.argon2Verify({ password: texto, hash: almacenado });
+  } catch {
+    return false;   // hash guardado con formato inválido
+  }
 };
 
 const cerrarSesion = () => {
