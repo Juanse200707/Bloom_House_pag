@@ -71,10 +71,10 @@ async function iniciarCatalogo() {
         const lista = buscarElemento('#lista');
         if (lista) {
             lista.innerHTML = `
-                <div class="alert alert-danger">
+                <p class="alert alert-danger">
                     No se pudo conectar con el servidor simulado (JSON Server).
                     Ejecuta <code>npm run api</code> y recarga la página.
-                </div>
+                </p>
             `;
         }
         return;  // detenemos aquí, no tiene sentido seguir sin datos
@@ -233,12 +233,12 @@ function mostrarProductos() {
         lista.innerHTML = productosFiltrados.map(producto => {
             const empresa = buscarEmpresa(producto.empresaId);
             return `
-                <div class="col-6 col-md-4 col-lg-3">
-                    <div class="card h-100 position-relative">
+                <section class="col-6 col-md-4 col-lg-3">
+                    <article class="card h-100 position-relative">
 
                         <!-- Imagen del producto. Al hacer clic abre el detalle.
                              Si no hay imagen o falla al cargar, se usa una imagen gris de relleno. -->
-                        <div class="ratio ratio-4x3">
+                        <figure class="ratio ratio-4x3 mb-0">
                             <img src="${producto.imagen || crearImagenPlaceholder(producto.nombre)}" 
                                  class="card-img-top" 
                                  role="button" 
@@ -246,7 +246,7 @@ function mostrarProductos() {
                                  alt="${producto.nombre}" 
                                  style="object-fit:cover"
                                  onerror="this.onerror=null; this.src='${crearImagenPlaceholder(producto.nombre)}'">
-                        </div>
+                        </figure>
 
                         <!-- Etiqueta verde en la esquina (ej: "Nuevo"), solo si el producto tiene una -->
                         ${producto.etiqueta ? `
@@ -262,14 +262,14 @@ function mostrarProductos() {
 
                         <!-- Capa semitransparente con el texto "Agotado" si no hay stock -->
                         ${producto.stock ? '' : `
-                            <div class="ratio ratio-4x3 position-absolute top-0 start-0 w-100">
-                                <div class="bg-light bg-opacity-75 d-flex align-items-center justify-content-center">
+                            <section class="ratio ratio-4x3 position-absolute top-0 start-0 w-100">
+                                <p class="bg-light bg-opacity-75 d-flex align-items-center justify-content-center mb-0">
                                     Agotado
-                                </div>
-                            </div>
+                                </p>
+                            </section>
                         `}
 
-                        <div class="card-body">
+                        <section class="card-body">
                             <!-- Nombre de la floristería y su ciudad -->
                             <small class="text-muted d-block">
                                 ${empresa?.nombre || ''} · ${empresa?.ciudad || ''}
@@ -283,8 +283,8 @@ function mostrarProductos() {
                                 ${textoEstrellas(obtenerResenasProducto(producto.id))}
                             </small>
 
-                            <div class="d-flex justify-content-between align-items-center">
-                                <div>
+                            <footer class="d-flex justify-content-between align-items-center">
+                                <p class="mb-0">
                                     <!-- Precio actual -->
                                     <b>${formatearMoneda(producto.precio)}</b>
                                     <!-- Precio anterior tachado, solo si hay descuento -->
@@ -294,20 +294,20 @@ function mostrarProductos() {
                                             ${formatearMoneda(producto.precioAnterior)}
                                         </small>
                                     ` : ''}
-                                </div>
+                                </p>
                                 <!-- Botón del carrito: se desactiva (disabled) si no hay stock -->
                                 <button class="btn btn-primary btn-sm rounded-circle" ${producto.stock ? '' : 'disabled'} onclick="agregarAlCarrito(${producto.id})">
                                     🛒
                                 </button>
-                            </div>
+                            </footer>
 
                             <!-- Enlace para escribirle a la floristería por WhatsApp -->
                             <a class="small d-block mt-2" target="_blank" href="https://wa.me/${empresa?.whatsapp || ''}">
                                 Contactar por WhatsApp
                             </a>
-                        </div>
-                    </div>
-                </div>
+                        </section>
+                    </article>
+                </section>
             `;
         }).join('') || '<p>No hay productos con esos filtros.</p>';  // mensaje si no hay resultados
     }
