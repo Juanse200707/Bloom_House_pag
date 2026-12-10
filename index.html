@@ -15,27 +15,27 @@
 </header>
 
 <main class="container py-4">
-  <div id="filtros" class="row g-2 mb-3">
-    <div class="col-12"><input id="q" class="form-control" placeholder="Buscar flores, floristerías..."></div>
-    <div class="col-6 col-md-2"><select id="localidad" class="form-select"></select></div>
-    <div class="col-6 col-md-3"><select id="empresa" class="form-select"></select></div>
-    <div class="col-6 col-md-2"><select id="tipo" class="form-select"></select></div>
-    <div class="col-6 col-md-2"><select id="disp" class="form-select"></select></div>
-    <div class="col-12 col-md-3">
+  <search id="filtros" class="row g-2 mb-3">
+    <label class="col-12"><input id="q" class="form-control" placeholder="Buscar flores, floristerías..."></label>
+    <label class="col-6 col-md-2"><select id="localidad" class="form-select"></select></label>
+    <label class="col-6 col-md-3"><select id="empresa" class="form-select"></select></label>
+    <label class="col-6 col-md-2"><select id="tipo" class="form-select"></select></label>
+    <label class="col-6 col-md-2"><select id="disp" class="form-select"></select></label>
+    <label class="col-12 col-md-3">
       <select id="orden" class="form-select">
         <option value="pop">Más populares</option>
         <option value="asc">Menor precio</option>
         <option value="desc">Mayor precio</option>
       </select>
-    </div>
-  </div>
-  <div id="pills" class="d-flex flex-wrap gap-2 mb-4"></div>
-  <div id="lista" class="row g-3"></div>
+    </label>
+  </search>
+  <section id="pills" class="d-flex flex-wrap gap-2 mb-4"></section>
+  <section id="lista" class="row g-3"></section>
 </main>
   
-<div class="modal fade" id="md"><div class="modal-dialog"><div class="modal-content"><div class="modal-body" id="mb"></div></div></div></div>
+<section class="modal fade" id="md"><section class="modal-dialog"><article class="modal-content"><section class="modal-body" id="mb"></section></article></section></section>
 
-<div id="pie"></div>
+<section id="pie"></section>
 <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
 <script src="js/comun.js"></script>
 <script src="js/catalogo.js"></script>
