@@ -44,10 +44,10 @@
         const lista = buscarElemento('#lista');
         if (lista) {
             lista.innerHTML = `
-                <div class="alert alert-danger">
+                <p class="alert alert-danger">
                     No se pudo conectar con el servidor simulado (JSON Server).
                     Ejecuta <code>npm run api</code> y recarga la página.
-                </div>
+                </p>
             `;
         }
         return;  // detenemos aquí, no tiene sentido seguir sin datos
@@ -78,11 +78,11 @@
             );
 
             return `
-                <div class="col-md-6">
+                <section class="col-md-6">
                     <!-- Toda la tarjeta es un enlace: lleva al catálogo con esta
                          floristería ya seleccionada en el filtro (?empresa=id) -->
                     <a class="text-decoration-none text-reset" href="index.html?empresa=${empresa.id}">
-                        <div class="card h-100 position-relative">
+                        <article class="card h-100 position-relative">
 
                              <!-- Imagen de la floristería (si falla, se usa el relleno gris) -->
                              <img src="${empresa.imagen || crearImagenPlaceholder(empresa.nombre)}" class="card-img-top" alt="${empresa.nombre}" onerror="this.onerror=null; this.src='${crearImagenPlaceholder(empresa.nombre)}'">
@@ -94,12 +94,12 @@
                                 </span>
                             ` : ''}
 
-                            <div class="card-body">
-                                <div class="d-flex justify-content-between">
+                            <section class="card-body">
+                                <header class="d-flex justify-content-between">
                                     <!-- Nombre y calificación promedio en estrellas -->
                                     <h5>${empresa.nombre}</h5>
                                     <small>${textoEstrellas(resenasEmpresa)}</small>
-                                </div>
+                                </header>
 
                                 <!-- Ubicación. El "|| ''" evita que salga "undefined" si falta el dato. -->
                                 <p class="text-muted mb-2">
@@ -108,22 +108,22 @@
 
                                 <!-- Especialidades: una etiquetita gris por cada una.
                                      Si no tiene ninguna, no se muestra nada. -->
-                                <div class="mb-2">
+                                <p class="mb-2">
                                     ${(empresa.especialidades || []).map(especialidad => `
                                         <span class="badge text-bg-secondary me-1">
                                             ${especialidad}
                                         </span>
                                     `).join('')}
-                                </div>
+                                </p>
 
                                 <!-- Cantidad de productos y año desde el que está en la plataforma -->
                                 <small>
                                     ${productosEmpresa.length} productos · Desde ${empresa.desde || ''}
                                 </small>
-                            </div>
-                        </div>
+                            </section>
+                        </article>
                     </a>
-                </div>
+                </section>
             `;
         }).join('');
     }
