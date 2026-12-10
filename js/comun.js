@@ -313,7 +313,7 @@ const cerrarSesion = () => {
 };
 
 const mostrarAviso = (mensaje, tipo = 'success') => {
-  const aviso = document.createElement('div');
+  const aviso = document.createElement('aside');
   aviso.className = `alert alert-${tipo} position-fixed top-0 end-0 m-3 shadow`;
   aviso.style.zIndex = 2000;
   aviso.textContent = mensaje;
@@ -384,24 +384,24 @@ function refrescarCarrito() {
   const contenedor = buscarElemento('#contenidoCarrito');
   if (contenedor) {
     contenedor.innerHTML = carrito.map(item => `
-      <div class="card mb-2">
-        <div class="card-body d-flex gap-2">
+      <article class="card mb-2">
+        <section class="card-body d-flex gap-2">
           <img src="${item.imagen || crearImagenPlaceholder('')}" width="60" class="rounded" alt="">
-          <div class="flex-grow-1">
-            <div class="fw-semibold">${item.nombre}</div>
+          <section class="flex-grow-1">
+            <p class="fw-semibold mb-0">${item.nombre}</p>
             <small class="text-muted">${item.empresa}</small>
-            <div class="d-flex justify-content-between align-items-center mt-1">
-              <div class="btn-group btn-group-sm">
+            <footer class="d-flex justify-content-between align-items-center mt-1">
+              <span class="btn-group btn-group-sm">
                 <button class="btn btn-outline-secondary" onclick="modificarCantidad(${item.id}, -1)">−</button>
                 <span class="btn disabled">${item.cantidad}</span>
                 <button class="btn btn-outline-secondary" onclick="modificarCantidad(${item.id}, 1)">+</button>
-              </div>
+              </span>
               <b>${formatearMoneda(item.precio * item.cantidad)}</b>
               <button class="btn btn-sm text-danger" onclick="sacarDelCarrito(${item.id})"><i class="bi bi-trash3"></i></button>
-            </div>
-          </div>
-        </div>
-      </div>
+            </footer>
+          </section>
+        </section>
+      </article>
     `).join('') || '<p class="text-muted">Tu carrito está vacío.</p>';
   }
 
@@ -461,8 +461,8 @@ function enviarPedido() {
           <span>${formatearMoneda(item.precio * item.cantidad)}</span>
         </li>`).join('')}
     </ul>
-    <div class="d-flex justify-content-between"><span>${t("domicilio")}</span><span class="text-success">${t("gratis")}</span></div>
-    <div class="d-flex justify-content-between fw-bold fs-5 my-2"><span>${t("total")}</span><span>${formatearMoneda(total)}</span></div>
+    <p class="d-flex justify-content-between mb-0"><span>${t("domicilio")}</span><span class="text-success">${t("gratis")}</span></p>
+    <p class="d-flex justify-content-between fw-bold fs-5 my-2"><span>${t("total")}</span><span>${formatearMoneda(total)}</span></p>
 
     <hr>
     <p class="fw-semibold mb-2">Datos de entrega</p>
@@ -473,10 +473,10 @@ function enviarPedido() {
     <label class="form-label">Indicaciones (opcional)</label>
     <textarea id="notasEntrega" rows="2" class="form-control mb-3" placeholder="Ej: Torre 2, apartamento 301"></textarea>
 
-    <div class="d-flex gap-2 p-2 rounded-3 bg-light small">
+    <p class="d-flex gap-2 p-2 rounded-3 bg-light small mb-0">
       <i class="bi bi-cash-coin text-warning fs-5"></i>
       <span><b>Pago contra entrega:</b> pagas cuando recibas tu pedido.</span>
-    </div>`;
+    </p>`;
 
   // Recuerda la última dirección y teléfono usados por este cliente
   const guardados = JSON.parse(localStorage.getItem('datosEntrega_' + sesion.sub) || '{}');
@@ -556,10 +556,10 @@ async function confirmarPedido() {
 
   // Arma la factura
   buscarElemento('#contenidoFactura').innerHTML = `
-    <div class="d-flex justify-content-between mb-3">
-      <div><small class="text-muted d-block">Factura</small><b>${formatearNumeroFactura(pedido.id)}</b></div>
-      <div class="text-end"><small class="text-muted d-block">Fecha</small><b>${ahora.toLocaleDateString('es-CO')} · ${horaCorta(ahora)}</b></div>
-    </div>
+    <header class="d-flex justify-content-between mb-3">
+      <p class="mb-0"><small class="text-muted d-block">Factura</small><b>${formatearNumeroFactura(pedido.id)}</b></p>
+      <p class="text-end mb-0"><small class="text-muted d-block">Fecha</small><b>${ahora.toLocaleDateString('es-CO')} · ${horaCorta(ahora)}</b></p>
+    </header>
     <p class="mb-2"><small class="text-muted d-block">Cliente</small><b>${escaparHtml(sesion.nombre)}</b></p>
     <p class="mb-3"><small class="text-muted d-block">Dirección de entrega</small><b>${escaparHtml(direccion)}</b><br><small>Tel. ${escaparHtml(telefono)}</small></p>
     <table class="table table-sm align-middle">
@@ -573,17 +573,17 @@ async function confirmarPedido() {
           </tr>`).join('')}
       </tbody>
     </table>
-    <div class="d-flex justify-content-between"><span>${t("subtotal")}</span><span>${formatearMoneda(total)}</span></div>
-    <div class="d-flex justify-content-between"><span>${t("domicilio")}</span><span class="text-success">${t("gratis")}</span></div>
-    <div class="d-flex justify-content-between fw-bold fs-5 my-2"><span>Total a pagar</span><span>${formatearMoneda(total)}</span></div>
-    <div class="d-flex gap-2 p-2 mb-2 rounded-3 bg-light small">
+    <p class="d-flex justify-content-between mb-0"><span>${t("subtotal")}</span><span>${formatearMoneda(total)}</span></p>
+    <p class="d-flex justify-content-between mb-0"><span>${t("domicilio")}</span><span class="text-success">${t("gratis")}</span></p>
+    <p class="d-flex justify-content-between fw-bold fs-5 my-2"><span>Total a pagar</span><span>${formatearMoneda(total)}</span></p>
+    <p class="d-flex gap-2 p-2 mb-2 rounded-3 bg-light small">
       <i class="bi bi-cash-coin text-warning fs-5"></i>
       <span><b>Pago contra entrega:</b> pagarás ${formatearMoneda(total)} cuando recibas tu pedido.</span>
-    </div>
-    <div class="d-flex gap-2 p-2 rounded-3 bg-light small">
+    </p>
+    <p class="d-flex gap-2 p-2 rounded-3 bg-light small mb-0">
       <i class="bi bi-clock text-warning fs-5"></i>
       <span><b>Tiempo estimado de entrega:</b> aproximadamente ${MINUTOS_ENTREGA} minutos (hacia las ${horaCorta(entrega)}).</span>
-    </div>`;
+    </p>`;
 
   // Cierra la confirmación y, al terminar, abre la factura
   const confirmacion = buscarElemento('#modalConfirmar');
@@ -646,20 +646,20 @@ async function montarInterfazComun() {
   if (nav) {
     nav.innerHTML = `
       <nav class="navbar navbar-expand-lg bg-body-tertiary border-bottom sticky-top">
-        <div class="container">
+        <section class="container">
           <a class="navbar-brand d-flex align-items-center gap-2" href="index.html"><img src="imagenes/logo.png" alt="" class="logo-marca" onerror="this.style.display='none'"> Bloom House</a>
           <button class="navbar-toggler" data-bs-toggle="collapse" data-bs-target="#menuNav">
             <span class="navbar-toggler-icon"></span>
           </button>
-          <div class="collapse navbar-collapse" id="menuNav">
+          <section class="collapse navbar-collapse" id="menuNav">
             <ul class="navbar-nav mx-auto">
               ${enlace('index.html', t('marketplace'))}
               ${enlace('floristerias.html', t('floristerias'))}
               ${enlace('nosotros.html', t('nosotros'))}
             </ul>
-            <div class="d-flex align-items-center gap-2">
-              <a class="btn btn-sm" href="index.html#buscar"><i class="bi bi-search"></i></a>
-              <div class="dropdown">
+            <ul class="d-flex align-items-center gap-2 list-unstyled mb-0">
+              <li><a class="btn btn-sm" href="index.html#buscar"><i class="bi bi-search"></i></a></li>
+              <li class="dropdown">
                 <button class="btn btn-sm dropdown-toggle" data-bs-toggle="dropdown">
                   <i class="bi bi-globe2"></i> <span id="idiomaActual">${localStorage.getItem('idioma') === 'en' ? 'EN' : 'ES'}</span>
                 </button>
@@ -667,41 +667,41 @@ async function montarInterfazComun() {
                   <li><button class="dropdown-item" onclick="cambiarIdioma('es')">Español</button></li>
                   <li><button class="dropdown-item" onclick="cambiarIdioma('en')">English</button></li>
                 </ul>
-              </div>
-              <div class="dropdown">
+              </li>
+              <li class="dropdown">
                 <button class="btn btn-sm position-relative" data-bs-toggle="dropdown">
                  <i class="bi bi-bell"></i> ${notificaciones.length ? `<span class="badge rounded-pill bg-danger position-absolute top-0 start-100 translate-middle">${notificaciones.length}</span>` : ''}
                 </button>
-                <div class="dropdown-menu dropdown-menu-end p-0" style="min-width:300px">
-                  <div class="p-2 fw-semibold border-bottom">${t("notificaciones")} <span class="badge bg-primary">${notificaciones.length}</span></div>
+                <section class="dropdown-menu dropdown-menu-end p-0" style="min-width:300px">
+                  <header class="p-2 fw-semibold border-bottom">${t("notificaciones")} <span class="badge bg-primary">${notificaciones.length}</span></header>
                   ${notificaciones.slice(0, 5).map(n => `
-                    <div class="p-2 border-bottom">
-                      <div class="fw-semibold small">${n[0]}</div>
-                      <div class="small text-muted">${n[1]}</div>
-                    </div>
-                  `).join('') || '<div class="p-2 small">${t("sinNotificaciones")}</div>'}
+                    <article class="p-2 border-bottom">
+                      <p class="fw-semibold small mb-0">${n[0]}</p>
+                      <p class="small text-muted mb-0">${n[1]}</p>
+                    </article>
+                  `).join('') || '<p class="p-2 small mb-0">${t("sinNotificaciones")}</p>'}
                   <a class="d-block text-center small p-2" href="${sesion && sesion.rol !== 'cliente' ? 'panel.html' : '#'}">${t("verTodas")}</a>
-                </div>
-              </div>
+                </section>
+              </li>
               ${sesion && sesion.rol !== 'cliente' ? '' : `
-              <button class="btn btn-sm position-relative" data-bs-toggle="offcanvas" data-bs-target="#carritoLateral">
+              <li><button class="btn btn-sm position-relative" data-bs-toggle="offcanvas" data-bs-target="#carritoLateral">
                <i class="bi bi-cart3"></i> <span id="contadorCarrito" class="badge rounded-pill bg-warning text-dark position-absolute top-0 start-100 translate-middle">0</span>
-              </button>
+              </button></li>
               `}
               ${sesion ? `
-                <div class="dropdown">
+                <li class="dropdown">
                   <button class="btn btn-primary btn-sm rounded-pill dropdown-toggle" data-bs-toggle="dropdown">${sesion.nombre}</button>
                   <ul class="dropdown-menu dropdown-menu-end">
                     ${sesion.rol !== 'cliente' ? '<li><a class="dropdown-item" href="panel.html">Mi panel</a></li>' : '<li><button class="dropdown-item" onclick="mostrarMisPedidos()">Mis pedidos</button></li>'}
                     <li><button class="dropdown-item" onclick="cerrarSesion()">${t('cerrarSesion')}</button></li>
                   </ul>
-                </div>
+                </li>
               ` : `
-                <button class="btn btn-primary btn-sm rounded-pill" data-bs-toggle="modal" data-bs-target="#modalCuenta">${t('miCuenta')}</button>
+                <li><button class="btn btn-primary btn-sm rounded-pill" data-bs-toggle="modal" data-bs-target="#modalCuenta">${t('miCuenta')}</button></li>
               `}
-            </div>
-          </div>
-        </div>
+            </ul>
+          </section>
+        </section>
       </nav>
     `;
   }
@@ -710,13 +710,13 @@ async function montarInterfazComun() {
   if (pie) {
     pie.innerHTML = `
       <footer class="bg-dark text-white-50 mt-5 py-4">
-        <div class="container">
-          <div class="row g-3">
-            <div class="col-md-3">
+        <section class="container">
+          <section class="row g-3">
+            <section class="col-md-3">
              <h5 class="text-white d-flex align-items-center gap-2"><img src="imagenes/logo.png" alt="" class="logo-marca" onerror="this.style.display='none'"> Bloom House</h5>
               <small>Marketplace y red de distribución floral colombiana.</small>
-            </div>
-            <div class="col-6 col-md-3">
+            </section>
+            <nav class="col-6 col-md-3">
               <h6 class="text-warning">${t("plataforma")}</h6>
               <ul class="list-unstyled small">
                 <li><a class="link-light" href="index.html">Marketplace</a></li>
@@ -724,8 +724,8 @@ async function montarInterfazComun() {
                 <li><a class="link-light" href="panel.html">Panel de gestión</a></li>
                 <li><a class="link-light" href="nosotros.html">Nosotros</a></li>
               </ul>
-            </div>
-            <div class="col-6 col-md-3">
+            </nav>
+            <nav class="col-6 col-md-3">
               <h6 class="text-warning">${t("institucional")}</h6>
               <ul class="list-unstyled small">
                 <li><a class="link-light" href="terminos.html">Términos y condiciones</a></li>
@@ -733,87 +733,87 @@ async function montarInterfazComun() {
                 <li><a class="link-light" href="terminos.html">Cancelación y devoluciones</a></li>
                 <li>Preguntas frecuentes</li>
               </ul>
-            </div>
-            <div class="col-md-3">
+            </nav>
+            <section class="col-md-3">
               <h6 class="text-warning">${t("contacto")}</h6>
               <ul class="list-unstyled small">
                 <li>+57 300 123 4567</li>
                 <li>hola@bloomhouse.co</li>
                 <li>Lun-Vie 8:00–18:00 COT</li>
               </ul>
-            </div>
-          </div>
+            </section>
+          </section>
           <hr>
           <small>© 2026 Bloom House S.A.S. · Bogotá, Colombia</small>
-        </div>
+        </section>
       </footer>
     `;
   }
 
   document.body.insertAdjacentHTML('beforeend', `
-    <div class="modal fade" id="modalCuenta">
-      <div class="modal-dialog modal-dialog-centered">
-        <div class="modal-content">
-          <div class="modal-header">
+    <section class="modal fade" id="modalCuenta">
+      <section class="modal-dialog modal-dialog-centered">
+        <article class="modal-content">
+          <header class="modal-header">
             <h5 class="modal-title">${t("acceder")}</h5>
             <button class="btn-close" data-bs-dismiss="modal"></button>
-          </div>
-          <div class="modal-body">
+          </header>
+          <section class="modal-body">
             <p class="text-muted">Selecciona tu tipo de cuenta para continuar</p>
-            <div class="list-group">
+            <nav class="list-group">
               <a class="list-group-item list-group-item-action" href="autenticacion.html?tipo=cliente"><b>${t("cliente")}</b><br><small>Compra flores y realiza pedidos a domicilio</small></a>
               <a class="list-group-item list-group-item-action" href="autenticacion.html?tipo=empresa"><b>${t("floristeria")}</b><br><small>Gestiona tu tienda y catálogo de productos</small></a>
               <a class="list-group-item list-group-item-action" href="autenticacion.html?tipo=admin"><b>${t("admin")}</b><br><small>Acceso completo al sistema de gestión</small></a>
-            </div>
-          </div>
-        </div>
-      </div>
-    </div>
-    <div class="offcanvas offcanvas-end" id="carritoLateral">
-      <div class="offcanvas-header">
+            </nav>
+          </section>
+        </article>
+      </section>
+    </section>
+    <aside class="offcanvas offcanvas-end" id="carritoLateral">
+      <header class="offcanvas-header">
         <h5>${t('carrito')}</h5>
         <button class="btn-close" data-bs-dismiss="offcanvas"></button>
-      </div>
-      <div class="offcanvas-body" id="contenidoCarrito"></div>
-      <div class="p-3 border-top">
-        <div class="d-flex justify-content-between"><span>${t("subtotal")}</span><span id="subtotalCarrito"></span></div>
-        <div class="d-flex justify-content-between"><span>${t("domicilio")}</span><span class="text-success">${t("gratis")}</span></div>
-        <div class="d-flex justify-content-between fw-bold my-2"><span>${t("total")}</span><span id="totalCarrito"></span></div>
-        <div class="d-flex gap-2 p-2 mb-2 rounded-3 bg-white small">
+      </header>
+      <section class="offcanvas-body" id="contenidoCarrito"></section>
+      <footer class="p-3 border-top">
+        <p class="d-flex justify-content-between mb-0"><span>${t("subtotal")}</span><span id="subtotalCarrito"></span></p>
+        <p class="d-flex justify-content-between mb-0"><span>${t("domicilio")}</span><span class="text-success">${t("gratis")}</span></p>
+        <p class="d-flex justify-content-between fw-bold my-2"><span>${t("total")}</span><span id="totalCarrito"></span></p>
+        <p class="d-flex gap-2 p-2 mb-2 rounded-3 bg-white small">
           <i class="bi bi-cash-coin text-warning fs-5"></i>
           <span><b>Pago contra entrega:</b> pagas cuando recibas tu pedido.</span>
-        </div>
+        </p>
         <button class="btn btn-primary w-100" onclick="enviarPedido()">${t('finalizar')}</button>
-      </div>
-    </div>
-    <div class="modal fade" id="modalConfirmar" tabindex="-1">
-      <div class="modal-dialog modal-dialog-centered modal-dialog-scrollable">
-        <div class="modal-content">
-          <div class="modal-header">
+      </footer>
+    </aside>
+    <section class="modal fade" id="modalConfirmar" tabindex="-1">
+      <section class="modal-dialog modal-dialog-centered modal-dialog-scrollable">
+        <article class="modal-content">
+          <header class="modal-header">
             <h5 class="modal-title">Confirmar pedido</h5>
             <button class="btn-close" data-bs-dismiss="modal"></button>
-          </div>
-          <div class="modal-body" id="resumenConfirmacion"></div>
-          <div class="modal-footer">
+          </header>
+          <section class="modal-body" id="resumenConfirmacion"></section>
+          <footer class="modal-footer">
             <button class="btn btn-outline-secondary" onclick="cancelarConfirmacion()">No, volver al carrito</button>
             <button class="btn btn-primary" id="botonConfirmar" onclick="confirmarPedido()">Sí, confirmar pedido</button>
-          </div>
-        </div>
-      </div>
-    </div>
-    <div class="modal fade" id="modalFactura" tabindex="-1" data-bs-backdrop="static" data-bs-keyboard="false">
-      <div class="modal-dialog modal-dialog-centered modal-dialog-scrollable">
-        <div class="modal-content">
-          <div class="modal-header">
+          </footer>
+        </article>
+      </section>
+    </section>
+    <section class="modal fade" id="modalFactura" tabindex="-1" data-bs-backdrop="static" data-bs-keyboard="false">
+      <section class="modal-dialog modal-dialog-centered modal-dialog-scrollable">
+        <article class="modal-content">
+          <header class="modal-header">
             <h5 class="modal-title"><i class="bi bi-check-circle-fill text-success"></i> ¡Pedido confirmado!</h5>
-          </div>
-          <div class="modal-body" id="contenidoFactura"></div>
-          <div class="modal-footer">
+          </header>
+          <section class="modal-body" id="contenidoFactura"></section>
+          <footer class="modal-footer">
             <button class="btn btn-primary w-100" data-bs-dismiss="modal">Entendido</button>
-          </div>
-        </div>
-      </div>
-    </div>
+          </footer>
+        </article>
+      </section>
+    </section>
   `);
 
   refrescarCarrito();
@@ -953,23 +953,23 @@ async function mostrarMisPedidos() {
   }).join('') || '<tr><td colspan="5">No tienes pedidos</td></tr>';
 
   const html = `
-    <div class="modal fade" id="modalMisPedidos" tabindex="-1">
-      <div class="modal-dialog modal-lg">
-        <div class="modal-content">
-          <div class="modal-header">
+    <section class="modal fade" id="modalMisPedidos" tabindex="-1">
+      <section class="modal-dialog modal-lg">
+        <article class="modal-content">
+          <header class="modal-header">
             <h5 class="modal-title">Mis pedidos</h5>
             <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
-          </div>
-          <div class="modal-body">
+          </header>
+          <section class="modal-body">
             <table class="table table-sm">
               <thead><tr><th>#</th><th>Fecha</th><th>Total</th><th>Estado</th><th></th></tr></thead>
               <tbody>${filas}</tbody>
             </table>
             <p class="small text-muted">Puedes cancelar un pedido mientras esté en estado "registrado" o "en proceso". Los productos florales son perecederos (Ley 1480 de 2011, art. 47).</p>
-          </div>
-        </div>
-      </div>
-    </div>`;
+          </section>
+        </article>
+      </section>
+    </section>`;
 
   // Remove previous if exists
   const anterior = document.getElementById('modalMisPedidos');
