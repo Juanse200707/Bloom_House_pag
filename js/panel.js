@@ -119,7 +119,7 @@ async function cargarPanel() {
 
         // Si no existe todavía, la creamos y la pegamos justo debajo del título.
         if (!infoEmpresa) {
-            infoEmpresa = document.createElement('div');
+            infoEmpresa = document.createElement('aside');
             infoEmpresa.id = 'infoEmpresa';
             titulo.insertAdjacentElement('afterend', infoEmpresa);
         }
@@ -130,17 +130,17 @@ async function cargarPanel() {
         // Escribimos el contenido: un icono de flor y el nombre de la floristería.
         // Si por alguna razón no se encuentra, mostramos "Floristería no encontrada".
         infoEmpresa.innerHTML = `
-            <div class="d-flex align-items-center gap-3">
-                <div class="icono-floristeria">
+            <section class="d-flex align-items-center gap-3">
+                <span class="icono-floristeria d-flex">
                     <i class="bi bi-flower1"></i>
-                </div>
-                <div>
+                </span>
+                <p class="mb-0">
                     <small class="text-muted d-block">Tu floristería</small>
                     <strong class="text-dark">
                         ${miEmpresa ? miEmpresa.nombre : 'Floristería no encontrada'}
                     </strong>
-                </div>
-            </div>
+                </p>
+            </section>
         `;
     }
 
@@ -165,14 +165,14 @@ async function cargarPanel() {
     // ---------- TARJETAS DEL INFORME (resumen de arriba) ----------
     // Función que crea una tarjetita con un título pequeño y un valor grande.
     const crearTarjeta = (tituloTarjeta, valor) => `
-        <div class="col-6 col-md-3">
-            <div class="card text-center">
-                <div class="card-body">
+        <article class="col-6 col-md-3">
+            <article class="card text-center">
+                <section class="card-body">
                     <small>${tituloTarjeta}</small>
                     <h4>${valor}</h4>
-                </div>
-            </div>
-        </div>
+                </section>
+            </article>
+        </article>
     `;
 
     // Dibujamos las 4 tarjetas: ventas, pedidos, unidades en stock, y
@@ -339,18 +339,18 @@ function mostrarFactura(idPedido) {
             const fecha = new Date(pedido.fecha).toLocaleString('es-CO');
 
             const html = `
-                <div class="p-3">
+                <article class="p-3">
                     <h5>Pedido #${pedido.id} · Factura ${numeroFactura}</h5>
                     <hr>
-                    <div class="row mb-2">
-                        <div class="col-6"><strong>Cliente</strong><br>${cliente.nombre || '—'}</div>
-                        <div class="col-6 text-end"><strong>Teléfono</strong><br>${cliente.telefono || 'No registrado'}</div>
-                    </div>
-                    <div class="row mb-2">
-                        <div class="col-6"><strong>Fecha del pedido</strong><br>${fecha}</div>
-                        <div class="col-6 text-end"><strong>Dirección de entrega</strong><br>${pedido.direccion || 'No especificada'}</div>
-                    </div>
-                    <div class="mb-3"><strong>Indicaciones del cliente</strong><br>${pedido.indicaciones || 'Ninguna'}</div>
+                    <section class="row mb-2">
+                        <p class="col-6 mb-0"><strong>Cliente</strong><br>${cliente.nombre || '—'}</p>
+                        <p class="col-6 text-end mb-0"><strong>Teléfono</strong><br>${cliente.telefono || 'No registrado'}</p>
+                    </section>
+                    <section class="row mb-2">
+                        <p class="col-6 mb-0"><strong>Fecha del pedido</strong><br>${fecha}</p>
+                        <p class="col-6 text-end mb-0"><strong>Dirección de entrega</strong><br>${pedido.direccion || 'No especificada'}</p>
+                    </section>
+                    <p class="mb-3"><strong>Indicaciones del cliente</strong><br>${pedido.indicaciones || 'Ninguna'}</p>
                     <table class="table table-sm">
                         <thead>
                             <tr>
@@ -369,29 +369,29 @@ function mostrarFactura(idPedido) {
                             `).join('')}
                         </tbody>
                     </table>
-                    <div class="text-end fw-bold fs-5">Total: ${formatearMoneda(pedido.total)}</div>
-                    <div class="text-end mt-1">Pago: Contra entrega</div>
-                </div>
+                    <p class="text-end fw-bold fs-5 mb-0">Total: ${formatearMoneda(pedido.total)}</p>
+                    <p class="text-end mt-1 mb-0">Pago: Contra entrega</p>
+                </article>
             `;
 
             let modal = document.getElementById('modalFactura');
             if (!modal) {
-                modal = document.createElement('div');
+                modal = document.createElement('section');
                 modal.id = 'modalFactura';
                 modal.className = 'modal fade';
                 modal.innerHTML = `
-                    <div class="modal-dialog modal-lg">
-                        <div class="modal-content">
-                            <div class="modal-header">
+                    <section class="modal-dialog modal-lg">
+                        <article class="modal-content">
+                            <header class="modal-header">
                                 <h5 class="modal-title">Detalle del pedido</h5>
                                 <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
-                            </div>
-                            <div class="modal-body" id="contenidoFactura"></div>
-                            <div class="modal-footer">
+                            </header>
+                            <section class="modal-body" id="contenidoFactura"></section>
+                            <footer class="modal-footer">
                                 <button class="btn btn-secondary" data-bs-dismiss="modal">Cerrar</button>
-                            </div>
-                        </div>
-                    </div>`;
+                            </footer>
+                        </article>
+                    </section>`;
                 document.body.appendChild(modal);
             }
             document.getElementById('contenidoFactura').innerHTML = html;
@@ -424,18 +424,18 @@ function mostrarFactura(idPedido) {
             const fecha = new Date(pedido.fecha).toLocaleString('es-CO');
 
             const html = `
-                <div class="p-3">
+                <article class="p-3">
                     <h5>Pedido #${pedido.id} · Factura ${numeroFactura}</h5>
                     <hr>
-                    <div class="row mb-2">
-                        <div class="col-6"><strong>Cliente</strong><br>${cliente.nombre || '—'}</div>
-                        <div class="col-6 text-end"><strong>Teléfono</strong><br>${cliente.telefono || 'No registrado'}</div>
-                    </div>
-                    <div class="row mb-2">
-                        <div class="col-6"><strong>Fecha del pedido</strong><br>${fecha}</div>
-                        <div class="col-6 text-end"><strong>Dirección de entrega</strong><br>${pedido.direccion || 'No especificada'}</div>
-                    </div>
-                    <div class="mb-3"><strong>Indicaciones del cliente</strong><br>${pedido.indicaciones || 'Ninguna'}</div>
+                    <section class="row mb-2">
+                        <p class="col-6 mb-0"><strong>Cliente</strong><br>${cliente.nombre || '—'}</p>
+                        <p class="col-6 text-end mb-0"><strong>Teléfono</strong><br>${cliente.telefono || 'No registrado'}</p>
+                    </section>
+                    <section class="row mb-2">
+                        <p class="col-6 mb-0"><strong>Fecha del pedido</strong><br>${fecha}</p>
+                        <p class="col-6 text-end mb-0"><strong>Dirección de entrega</strong><br>${pedido.direccion || 'No especificada'}</p>
+                    </section>
+                    <p class="mb-3"><strong>Indicaciones del cliente</strong><br>${pedido.indicaciones || 'Ninguna'}</p>
                     <table class="table table-sm">
                         <thead>
                             <tr>
@@ -454,29 +454,29 @@ function mostrarFactura(idPedido) {
                             `).join('')}
                         </tbody>
                     </table>
-                    <div class="text-end fw-bold fs-5">Total: ${formatearMoneda(pedido.total)}</div>
-                    <div class="text-end mt-1">Pago: Contra entrega</div>
-                </div>
+                    <p class="text-end fw-bold fs-5 mb-0">Total: ${formatearMoneda(pedido.total)}</p>
+                    <p class="text-end mt-1 mb-0">Pago: Contra entrega</p>
+                </article>
             `;
 
             let modal = document.getElementById('modalFactura');
             if (!modal) {
-                modal = document.createElement('div');
+                modal = document.createElement('section');
                 modal.id = 'modalFactura';
                 modal.className = 'modal fade';
                 modal.innerHTML = `
-                    <div class="modal-dialog modal-lg">
-                        <div class="modal-content">
-                            <div class="modal-header">
+                    <section class="modal-dialog modal-lg">
+                        <article class="modal-content">
+                            <header class="modal-header">
                                 <h5 class="modal-title">Detalle del pedido</h5>
                                 <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
-                            </div>
-                            <div class="modal-body" id="contenidoFactura"></div>
-                            <div class="modal-footer">
+                            </header>
+                            <section class="modal-body" id="contenidoFactura"></section>
+                            <footer class="modal-footer">
                                 <button class="btn btn-secondary" data-bs-dismiss="modal">Cerrar</button>
-                            </div>
-                        </div>
-                    </div>`;
+                            </footer>
+                        </article>
+                    </section>`;
                 document.body.appendChild(modal);
             }
             document.getElementById('contenidoFactura').innerHTML = html;
@@ -509,18 +509,18 @@ function mostrarFactura(idPedido) {
             const fecha = new Date(pedido.fecha).toLocaleString('es-CO');
 
             const html = `
-                <div class="p-3">
+                <article class="p-3">
                     <h5>Pedido #${pedido.id} · Factura ${numeroFactura}</h5>
                     <hr>
-                    <div class="row mb-2">
-                        <div class="col-6"><strong>Cliente</strong><br>${cliente.nombre || '—'}</div>
-                        <div class="col-6 text-end"><strong>Teléfono</strong><br>${cliente.telefono || 'No registrado'}</div>
-                    </div>
-                    <div class="row mb-2">
-                        <div class="col-6"><strong>Fecha del pedido</strong><br>${fecha}</div>
-                        <div class="col-6 text-end"><strong>Dirección de entrega</strong><br>${pedido.direccion || 'No especificada'}</div>
-                    </div>
-                    <div class="mb-3"><strong>Indicaciones del cliente</strong><br>${pedido.indicaciones || 'Ninguna'}</div>
+                    <section class="row mb-2">
+                        <p class="col-6 mb-0"><strong>Cliente</strong><br>${cliente.nombre || '—'}</p>
+                        <p class="col-6 text-end mb-0"><strong>Teléfono</strong><br>${cliente.telefono || 'No registrado'}</p>
+                    </section>
+                    <section class="row mb-2">
+                        <p class="col-6 mb-0"><strong>Fecha del pedido</strong><br>${fecha}</p>
+                        <p class="col-6 text-end mb-0"><strong>Dirección de entrega</strong><br>${pedido.direccion || 'No especificada'}</p>
+                    </section>
+                    <p class="mb-3"><strong>Indicaciones del cliente</strong><br>${pedido.indicaciones || 'Ninguna'}</p>
                     <table class="table table-sm">
                         <thead>
                             <tr>
@@ -539,29 +539,29 @@ function mostrarFactura(idPedido) {
                             `).join('')}
                         </tbody>
                     </table>
-                    <div class="text-end fw-bold fs-5">Total: ${formatearMoneda(pedido.total)}</div>
-                    <div class="text-end mt-1">Pago: Contra entrega</div>
-                </div>
+                    <p class="text-end fw-bold fs-5 mb-0">Total: ${formatearMoneda(pedido.total)}</p>
+                    <p class="text-end mt-1 mb-0">Pago: Contra entrega</p>
+                </article>
             `;
 
             let modal = document.getElementById('modalFactura');
             if (!modal) {
-                modal = document.createElement('div');
+                modal = document.createElement('section');
                 modal.id = 'modalFactura';
                 modal.className = 'modal fade';
                 modal.innerHTML = `
-                    <div class="modal-dialog modal-lg">
-                        <div class="modal-content">
-                            <div class="modal-header">
+                    <section class="modal-dialog modal-lg">
+                        <article class="modal-content">
+                            <header class="modal-header">
                                 <h5 class="modal-title">Detalle del pedido</h5>
                                 <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
-                            </div>
-                            <div class="modal-body" id="contenidoFactura"></div>
-                            <div class="modal-footer">
+                            </header>
+                            <section class="modal-body" id="contenidoFactura"></section>
+                            <footer class="modal-footer">
                                 <button class="btn btn-secondary" data-bs-dismiss="modal">Cerrar</button>
-                            </div>
-                        </div>
-                    </div>`;
+                            </footer>
+                        </article>
+                    </section>`;
                 document.body.appendChild(modal);
             }
             document.getElementById('contenidoFactura').innerHTML = html;
@@ -679,18 +679,18 @@ function mostrarFactura(idPedido) {
             const fecha = new Date(pedido.fecha).toLocaleString('es-CO');
 
             const html = `
-                <div class="p-3">
+                <article class="p-3">
                     <h5>Pedido #${pedido.id} · Factura ${numeroFactura}</h5>
                     <hr>
-                    <div class="row mb-2">
-                        <div class="col-6"><strong>Cliente</strong><br>${cliente.nombre || '—'}</div>
-                        <div class="col-6 text-end"><strong>Teléfono</strong><br>${cliente.telefono || 'No registrado'}</div>
-                    </div>
-                    <div class="row mb-2">
-                        <div class="col-6"><strong>Fecha del pedido</strong><br>${fecha}</div>
-                        <div class="col-6 text-end"><strong>Dirección de entrega</strong><br>${pedido.direccion || 'No especificada'}</div>
-                    </div>
-                    <div class="mb-3"><strong>Indicaciones del cliente</strong><br>${pedido.indicaciones || 'Ninguna'}</div>
+                    <section class="row mb-2">
+                        <p class="col-6 mb-0"><strong>Cliente</strong><br>${cliente.nombre || '—'}</p>
+                        <p class="col-6 text-end mb-0"><strong>Teléfono</strong><br>${cliente.telefono || 'No registrado'}</p>
+                    </section>
+                    <section class="row mb-2">
+                        <p class="col-6 mb-0"><strong>Fecha del pedido</strong><br>${fecha}</p>
+                        <p class="col-6 text-end mb-0"><strong>Dirección de entrega</strong><br>${pedido.direccion || 'No especificada'}</p>
+                    </section>
+                    <p class="mb-3"><strong>Indicaciones del cliente</strong><br>${pedido.indicaciones || 'Ninguna'}</p>
                     <table class="table table-sm">
                         <thead>
                             <tr>
@@ -709,29 +709,29 @@ function mostrarFactura(idPedido) {
                             `).join('')}
                         </tbody>
                     </table>
-                    <div class="text-end fw-bold fs-5">Total: ${formatearMoneda(pedido.total)}</div>
-                    <div class="text-end mt-1">Pago: Contra entrega</div>
-                </div>
+                    <p class="text-end fw-bold fs-5 mb-0">Total: ${formatearMoneda(pedido.total)}</p>
+                    <p class="text-end mt-1 mb-0">Pago: Contra entrega</p>
+                </article>
             `;
 
             let modal = document.getElementById('modalFactura');
             if (!modal) {
-                modal = document.createElement('div');
+                modal = document.createElement('section');
                 modal.id = 'modalFactura';
                 modal.className = 'modal fade';
                 modal.innerHTML = `
-                    <div class="modal-dialog modal-lg">
-                        <div class="modal-content">
-                            <div class="modal-header">
+                    <section class="modal-dialog modal-lg">
+                        <article class="modal-content">
+                            <header class="modal-header">
                                 <h5 class="modal-title">Detalle del pedido</h5>
                                 <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
-                            </div>
-                            <div class="modal-body" id="contenidoFactura"></div>
-                            <div class="modal-footer">
+                            </header>
+                            <section class="modal-body" id="contenidoFactura"></section>
+                            <footer class="modal-footer">
                                 <button class="btn btn-secondary" data-bs-dismiss="modal">Cerrar</button>
-                            </div>
-                        </div>
-                    </div>`;
+                            </footer>
+                        </article>
+                    </section>`;
                 document.body.appendChild(modal);
             }
             document.getElementById('contenidoFactura').innerHTML = html;
@@ -765,18 +765,18 @@ function mostrarFactura(idPedido) {
             const fecha = new Date(pedido.fecha).toLocaleString('es-CO');
 
             const html = `
-                <div class="p-3">
+                <article class="p-3">
                     <h5>Pedido #${pedido.id} · Factura ${numeroFactura}</h5>
                     <hr>
-                    <div class="row mb-2">
-                        <div class="col-6"><strong>Cliente</strong><br>${cliente.nombre || '—'}</div>
-                        <div class="col-6 text-end"><strong>Teléfono</strong><br>${cliente.telefono || 'No registrado'}</div>
-                    </div>
-                    <div class="row mb-2">
-                        <div class="col-6"><strong>Fecha del pedido</strong><br>${fecha}</div>
-                        <div class="col-6 text-end"><strong>Dirección de entrega</strong><br>${pedido.direccion || 'No especificada'}</div>
-                    </div>
-                    <div class="mb-3"><strong>Indicaciones del cliente</strong><br>${pedido.indicaciones || 'Ninguna'}</div>
+                    <section class="row mb-2">
+                        <p class="col-6 mb-0"><strong>Cliente</strong><br>${cliente.nombre || '—'}</p>
+                        <p class="col-6 text-end mb-0"><strong>Teléfono</strong><br>${cliente.telefono || 'No registrado'}</p>
+                    </section>
+                    <section class="row mb-2">
+                        <p class="col-6 mb-0"><strong>Fecha del pedido</strong><br>${fecha}</p>
+                        <p class="col-6 text-end mb-0"><strong>Dirección de entrega</strong><br>${pedido.direccion || 'No especificada'}</p>
+                    </section>
+                    <p class="mb-3"><strong>Indicaciones del cliente</strong><br>${pedido.indicaciones || 'Ninguna'}</p>
                     <table class="table table-sm">
                         <thead>
                             <tr>
@@ -795,29 +795,29 @@ function mostrarFactura(idPedido) {
                             `).join('')}
                         </tbody>
                     </table>
-                    <div class="text-end fw-bold fs-5">Total: ${formatearMoneda(pedido.total)}</div>
-                    <div class="text-end mt-1">Pago: Contra entrega</div>
-                </div>
+                    <p class="text-end fw-bold fs-5 mb-0">Total: ${formatearMoneda(pedido.total)}</p>
+                    <p class="text-end mt-1 mb-0">Pago: Contra entrega</p>
+                </article>
             `;
 
             let modal = document.getElementById('modalFactura');
             if (!modal) {
-                modal = document.createElement('div');
+                modal = document.createElement('section');
                 modal.id = 'modalFactura';
                 modal.className = 'modal fade';
                 modal.innerHTML = `
-                    <div class="modal-dialog modal-lg">
-                        <div class="modal-content">
-                            <div class="modal-header">
+                    <section class="modal-dialog modal-lg">
+                        <article class="modal-content">
+                            <header class="modal-header">
                                 <h5 class="modal-title">Detalle del pedido</h5>
                                 <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
-                            </div>
-                            <div class="modal-body" id="contenidoFactura"></div>
-                            <div class="modal-footer">
+                            </header>
+                            <section class="modal-body" id="contenidoFactura"></section>
+                            <footer class="modal-footer">
                                 <button class="btn btn-secondary" data-bs-dismiss="modal">Cerrar</button>
-                            </div>
-                        </div>
-                    </div>`;
+                            </footer>
+                        </article>
+                    </section>`;
                 document.body.appendChild(modal);
             }
             document.getElementById('contenidoFactura').innerHTML = html;
