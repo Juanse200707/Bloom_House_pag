@@ -94,8 +94,7 @@ if (formularioLogin) {
         const contrasena = buscarElemento('#lp').value;   // campo de la contraseña
 
         
-               // Buscamos al usuario SOLO por correo. La contraseña no se manda en la
-        // búsqueda: se compara aparte con verificarContrasena (Argon2id).
+        // Buscamos al usuario SOLO por correo. La contraseña no se manda en la búsqueda: se compara aparte con verificarContrasena (Argon2id).
         const candidatos = await llamarApi(
             `/usuarios?email=${encodeURIComponent(correo.trim().toLowerCase())}`
         );
